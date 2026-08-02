@@ -1,0 +1,52 @@
+/.env
+/.env.local
+/.env.*.local
+/vendor/
+/var/cache/
+/var/log/
+/var/storage/
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/.phpstan.cache/
+/coverage/
+/build/
+/dist/
+*.pem
+*.key
+*.crt
+*.log
+docker-compose.override.local.yml
+terraform.tfstate
+terraform.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+# Respaldos locales de refactorización
+/backups/phpstan-refactor/
+/backups/phpstan-final/
+/var/auditoria/
