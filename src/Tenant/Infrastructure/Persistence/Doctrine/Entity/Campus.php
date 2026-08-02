@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tenant\Infrastructure\Persistence\Doctrine\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Constraints as Assert;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'campuses')]
+#[ORM\UniqueConstraint(
+    name: 'uq_campus_tenant_name',
+    columns: ['tenant_id', 'name']
+)]
+#[ORM\Index(
+    name: 'fk_campus_institution',
+    columns: ['institution_id']
+)]
+final class Campus
+{
+    #[ORM\Id]
+    #[ORM\Column(type: 'uuid', unique: true)]
+    private Uuid $id;
+
+    #[ORM\ManyToOne(targetEntity: Tenant::class)]
+    #[ORM\JoinColumn(
+        name: 'tenant_id',
+        referencedColumnName: 'id',
+        nullable: false
+    )]
+    private Tenant $tenant;
+
+    #[ORM\ManyToOne(targetEntity: Institution::class)]
+    #[ORM\JoinColumn(
+        name: 'institution_id',
+        referencedColumnName: 'id',
+        nullable: false
+    )]
+    private Institution $institution;
+
+    /**
+     * @var non-empty-string
+     */
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 160)]
+    #[ORM\Column(length: 160)]
+    private string $name;
+
+    #[Assert\Length(max: 30)]
+    #[ORM\Column(
+        name: 'dane_code',
+        length: 30,
+        nullable: true
+    )]
+    private ?string $daneCode = null;
+
+    #[Assert\Length(max: 220)]
+    #[ORM\Column(length: 220, nullable: true)]
+    private ?string $address = null;
+
+    #[ORM\Column(
+        options: ['default' => true],
+        columnDefinition: 'TINYINT(1) NOT NULL DEFAULT 1'
+    )]
+    private bool $active = true;
+
+    public function __construct(
+        Tenant $tenant,
+        Institution $institution,
+        string $name
+    ) {
+        $name = trim($name);
+
+        if ('' === $name) {
+            throw new \InvalidArgumentException(
+                'El nombre de la sede no puede estar vacío.'
+            );
+        }
+
+        if (!$institution->tenant()->id()->equals($tenant->id())) {
+            throw new \InvalidArgumentException(
+                'La institución y la sede deben pertenecer al mismo tenant.'
+            );
+        }
+
+        $this->id = Uuid::v7();
+        $this->tenant = $tenant;
+        $this->institution = $institution;
+        $this->name = $name;
+    }
+
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+
+    public function institution(): Institution
+    {
+        return $this->institution;
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    public function daneCode(): ?string
+    {
+        return $this->daneCode;
+    }
+
+    public function address(): ?string
+    {
+        return $this->address;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+
+    public function rename(string $name): void
+    {
+        $name = trim($name);
+
+        if ('' === $name) {
+            throw new \InvalidArgumentException(
+                'El nombre de la sede no puede estar vacío.'
+            );
+        }
+
+        $this->name = $name;
+    }
+
+    public function changeDaneCode(?string $daneCode): void
+    {
+        $this->daneCode = $this->normalizeNullable($daneCode);
+    }
+
+    public function changeAddress(?string $address): void
+    {
+        $this->address = $this->normalizeNullable($address);
+    }
+
+    public function activate(): void
+    {
+        $this->active = true;
+    }
+
+    public function deactivate(): void
+    {
+        $this->active = false;
+    }
+
+    private function normalizeNullable(?string $value): ?string
+    {
+        if (null === $value) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return '' === $value ? null : $value;
+    }
+}
