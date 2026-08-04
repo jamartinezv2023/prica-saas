@@ -83,3 +83,6 @@ config/packages/*.bak-*
 *.swp
 *.swo
 *~
+
+# Override local de Docker Compose
+/compose.override.yaml
