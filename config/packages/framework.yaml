@@ -1,0 +1,14 @@
+framework:
+  secret: '%env(APP_SECRET)%'
+  session:
+    cookie_secure: auto
+    cookie_httponly: true
+    cookie_samesite: lax
+  csrf_protection: true
+  serializer:
+    enabled: true
+  validation:
+    email_validation_mode: html5
+  trusted_proxies: '%env(TRUSTED_PROXIES)%'
+  trusted_hosts: ['%env(TRUSTED_HOSTS)%']
+  handle_all_throwables: true

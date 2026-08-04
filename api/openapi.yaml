@@ -1,0 +1,215 @@
+openapi: 3.1.2
+info:
+  title: API PRICA SaaS
+  version: 1.0.0
+  description: >
+    API REST multiinstitucional para gestión de evidencias.
+    Las respuestas de recursos usan HAL y los errores RFC 9457.
+servers:
+  - url: https://prica.com.co/ciencias/public/api/v1
+    description: Producción
+  - url: http://localhost:8080/api/v1
+    description: Desarrollo
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Tenants
+  - name: Evidences
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /auth/register:
+    post:
+      tags: [Authentication]
+      operationId: registerTenantAndAdministrator
+      summary: Registra una institución y su administrador
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterTenant'
+      responses:
+        '201':
+          description: Tenant y administrador creados
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/TenantResource'
+        '422':
+          $ref: '#/components/responses/ValidationProblem'
+  /evidences:
+    get:
+      tags: [Evidences]
+      operationId: listEvidences
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200':
+          description: Colección paginada
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/EvidenceCollection'
+    post:
+      tags: [Evidences]
+      operationId: createEvidence
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEvidence'
+      responses:
+        '201':
+          description: Evidencia creada
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/EvidenceResource'
+  /evidences/{evidenceId}:
+    get:
+      tags: [Evidences]
+      operationId: getEvidence
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: evidenceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Evidencia encontrada
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/EvidenceResource'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+components:
+  parameters:
+    TenantId:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    ValidationProblem:
+      description: Error de validación
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFoundProblem:
+      description: Recurso no encontrado
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Link:
+      type: object
+      required: [href]
+      properties:
+        href: { type: string, format: uri-reference }
+    Health:
+      type: object
+      required: [status, service, apiVersion, _links]
+      properties:
+        status: { type: string, const: ok }
+        service: { type: string }
+        apiVersion: { type: string }
+        time: { type: string, format: date-time }
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Link'
+    RegisterTenant:
+      type: object
+      required: [institutionName, slug, adminName, adminEmail, password]
+      properties:
+        institutionName: { type: string, minLength: 3, maxLength: 180 }
+        slug: { type: string, pattern: '^[a-z0-9-]{3,100}$' }
+        adminName: { type: string, minLength: 3, maxLength: 180 }
+        adminEmail: { type: string, format: email, maxLength: 190 }
+        password: { type: string, minLength: 12, maxLength: 255 }
+    TenantResource:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Link'
+    CreateEvidence:
+      type: object
+      required: [campusId, academicPeriodId, areaId, title, evidenceDate]
+      properties:
+        campusId: { type: string, format: uuid }
+        academicPeriodId: { type: string, format: uuid }
+        areaId: { type: string, format: uuid }
+        title: { type: string, minLength: 3, maxLength: 180 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        evidenceDate: { type: string, format: date }
+    EvidenceResource:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        evidenceDate: { type: string, format: date }
+        status: { type: string }
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Link'
+    EvidenceCollection:
+      type: object
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total: { type: integer }
+        _embedded:
+          type: object
+          properties:
+            evidences:
+              type: array
+              items:
+                $ref: '#/components/schemas/EvidenceResource'
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Link'
+    Problem:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }

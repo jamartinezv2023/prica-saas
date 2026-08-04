@@ -1,0 +1,13 @@
+{
+  "project": "PRICA SaaS 2026",
+  "architecture": "modular-monolith-hexagonal",
+  "api": "OpenAPI 3.1.2 + HAL",
+  "runtime": "PHP 8.3/8.4 + Symfony 7.4 LTS",
+  "database": "MariaDB 10.11+ / MySQL 8",
+  "deployment": [
+    "shared-hosting",
+    "Docker",
+    "Kubernetes"
+  ],
+  "files": 49
+}

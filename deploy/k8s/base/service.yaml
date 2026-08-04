@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: prica-api
+  namespace: prica
+spec:
+  selector:
+    app: prica-api
+  ports:
+    - port: 80
+      targetPort: 80

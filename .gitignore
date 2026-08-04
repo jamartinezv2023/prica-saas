@@ -27,26 +27,59 @@ terraform.tfstate.*
 Thumbs.db
 
 ###> symfony/framework-bundle ###
-/.env.local
 /.env.local.php
-/.env.*.local
 /config/secrets/prod/prod.decrypt.private.php
 /public/bundles/
 /var/
-/vendor/
 ###< symfony/framework-bundle ###
 
 ###> friendsofphp/php-cs-fixer ###
 /.php-cs-fixer.php
-/.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
 
 ###> phpunit/phpunit ###
 /phpunit.xml
-/.phpunit.cache/
 ###< phpunit/phpunit ###
 
 # Respaldos locales de refactorización
 /backups/phpstan-refactor/
 /backups/phpstan-final/
 /var/auditoria/
+
+# ==========================================================
+# PRICA — entorno local y secretos
+# ==========================================================
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Dependencias y cachés
+
+# Respaldos locales
+/backups/
+*.backup
+*.backup.*
+*.bak
+*.bak-*
+*.before-*
+*.incompleta
+
+# Copias temporales de configuración
+docker-compose.yml.backup*
+docker-compose.yml.bak-*
+compose.override.yaml.backup*
+compose.override.yaml.bak-*
+composer.json.backup*
+phpstan.neon.backup*
+phpunit.xml.dist.backup*
+config/packages/*.backup*
+config/packages/*.bak-*
+
+# IDE y sistema operativo
+
+# Archivos temporales
+*.tmp
+*.swp
+*.swo
+*~

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prica-config
+  namespace: prica
+data:
+  APP_ENV: "prod"
+  TENANCY_MODE: "shared_database"
+  SESSION_IDLE_TIMEOUT: "1800"
+  UPLOAD_MAX_MB: "25"

@@ -1,0 +1,36 @@
+security:
+  password_hashers:
+    App\Identity\Infrastructure\Persistence\Doctrine\Entity\User:
+      algorithm: auto
+
+  providers:
+    users:
+      entity:
+        class: App\Identity\Infrastructure\Persistence\Doctrine\Entity\User
+        property: email
+
+  firewalls:
+    dev:
+      pattern: ^/(_(profiler|wdt)|css|images|js)/
+      security: false
+    api:
+      pattern: ^/api/
+      stateless: true
+      provider: users
+    main:
+      lazy: true
+      provider: users
+      form_login:
+        login_path: app_login
+        check_path: app_login
+        enable_csrf: true
+      logout:
+        path: app_logout
+      login_throttling:
+        max_attempts: 5
+        interval: '15 minutes'
+
+  access_control:
+    - { path: ^/api/v1/health, roles: PUBLIC_ACCESS }
+    - { path: ^/api/v1/auth/register, roles: PUBLIC_ACCESS }
+    - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
