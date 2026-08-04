@@ -1,0 +1,85 @@
+name: prica-saas-2026
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+      target: development
+      args:
+        APP_ENV: dev
+    image: prica-saas-2026/app:dev
+    container_name: prica-app
+    env_file:
+      - .env
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./:/var/www/html
+      - vendor_data:/var/www/html/vendor
+      - app_cache:/var/www/html/var/cache
+      - app_logs:/var/www/html/var/log
+      - app_storage:/var/www/html/var/storage
+      - composer_cache:/tmp/composer
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost/api/v1/health || exit 1"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    container_name: prica-db
+    environment:
+      MARIADB_DATABASE: pricacom_udea
+      MARIADB_USER: prica
+      MARIADB_PASSWORD: prica_dev
+      MARIADB_ROOT_PASSWORD: root_dev
+      TZ: America/Bogota
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "healthcheck.sh",
+          "--connect",
+          "--innodb_initialized"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:5
+    container_name: prica-adminer
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "8082:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+volumes:
+  db_data:
+  vendor_data:
+  app_cache:
+  app_logs:
+  app_storage:
+  composer_cache:
