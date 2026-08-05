@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Evidence;
 
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicPeriod;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicYear;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\SubjectArea;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceFile;
+use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Campus;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Institution;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Uid\Uuid;
 
 final class EvidenceFileTest extends TestCase
 {
@@ -188,12 +193,49 @@ final class EvidenceFileTest extends TestCase
     private function createEvidence(
         Tenant $tenant
     ): Evidence {
+        $author = new User(
+            $tenant,
+            'autor@example.test',
+            str_repeat('a', 60)
+        );
+
+        $institution = new Institution(
+            $tenant,
+            'Institución Educativa Demo'
+        );
+
+        $campus = new Campus(
+            $tenant,
+            $institution,
+            'Sede principal'
+        );
+
+        $year = new AcademicYear(
+            $tenant,
+            2026
+        );
+
+        $period = new AcademicPeriod(
+            $tenant,
+            $year,
+            1,
+            'Primer periodo',
+            new \DateTimeImmutable('2026-01-20'),
+            new \DateTimeImmutable('2026-04-10')
+        );
+
+        $area = new SubjectArea(
+            $tenant,
+            'PRAE',
+            'Proyecto ambiental'
+        );
+
         return new Evidence(
-            $tenant->id(),
-            Uuid::v7(),
-            Uuid::v7(),
-            Uuid::v7(),
-            Uuid::v7(),
+            $tenant,
+            $author,
+            $campus,
+            $period,
+            $area,
             'Proyecto ambiental escolar',
             'Descripción inicial',
             new \DateTimeImmutable('2026-08-04')

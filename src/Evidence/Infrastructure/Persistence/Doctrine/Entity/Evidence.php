@@ -4,11 +4,41 @@ declare(strict_types=1);
 
 namespace App\Evidence\Infrastructure\Persistence\Doctrine\Entity;
 
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicPeriod;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\SubjectArea;
+use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Campus;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'evidences')]
+#[ORM\Index(
+    name: 'fk_evidence_area',
+    columns: ['area_id']
+)]
+#[ORM\Index(
+    name: 'fk_evidence_author',
+    columns: ['author_user_id']
+)]
+#[ORM\Index(
+    name: 'fk_evidence_campus',
+    columns: ['campus_id']
+)]
+#[ORM\Index(
+    name: 'fk_evidence_period',
+    columns: ['academic_period_id']
+)]
+#[ORM\Index(
+    name: 'idx_evidence_tenant_area',
+    columns: ['tenant_id', 'area_id']
+)]
+#[ORM\Index(
+    name: 'idx_evidence_tenant_author',
+    columns: ['tenant_id', 'author_user_id']
+)]
 #[ORM\Index(
     name: 'idx_evidence_tenant_date',
     columns: ['tenant_id', 'evidence_date']
@@ -19,47 +49,146 @@ use Symfony\Component\Uid\Uuid;
 )]
 final class Evidence
 {
+    public const STATUS_DRAFT = 'DRAFT';
+    public const STATUS_REGISTERED = 'REGISTERED';
+    public const STATUS_IN_REVIEW = 'IN_REVIEW';
+    public const STATUS_VALIDATED = 'VALIDATED';
+    public const STATUS_REJECTED = 'REJECTED';
+    public const STATUS_ARCHIVED = 'ARCHIVED';
+
+    public const VISIBILITY_PRIVATE = 'PRIVATE';
+    public const VISIBILITY_INSTITUTIONAL = 'INSTITUTIONAL';
+
+    /**
+     * @var list<string>
+     */
+    private const ALLOWED_STATUSES = [
+        self::STATUS_DRAFT,
+        self::STATUS_REGISTERED,
+        self::STATUS_IN_REVIEW,
+        self::STATUS_VALIDATED,
+        self::STATUS_REJECTED,
+        self::STATUS_ARCHIVED,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    private const ALLOWED_VISIBILITIES = [
+        self::VISIBILITY_PRIVATE,
+        self::VISIBILITY_INSTITUTIONAL,
+    ];
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     private Uuid $id;
 
-    #[ORM\Column(name: 'tenant_id', type: 'uuid')]
-    private Uuid $tenantId;
+    #[ORM\ManyToOne(targetEntity: Tenant::class)]
+    #[ORM\JoinColumn(
+        name: 'tenant_id',
+        referencedColumnName: 'id',
+        nullable: false,
+        onDelete: 'RESTRICT'
+    )]
+    private Tenant $tenant;
 
-    #[ORM\Column(name: 'author_user_id', type: 'uuid')]
-    private Uuid $authorUserId;
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(
+        name: 'author_user_id',
+        referencedColumnName: 'id',
+        nullable: false,
+        onDelete: 'RESTRICT'
+    )]
+    private User $author;
 
-    #[ORM\Column(name: 'campus_id', type: 'uuid')]
-    private Uuid $campusId;
+    #[ORM\ManyToOne(targetEntity: Campus::class)]
+    #[ORM\JoinColumn(
+        name: 'campus_id',
+        referencedColumnName: 'id',
+        nullable: false,
+        onDelete: 'RESTRICT'
+    )]
+    private Campus $campus;
 
-    #[ORM\Column(name: 'academic_period_id', type: 'uuid')]
-    private Uuid $academicPeriodId;
+    #[ORM\ManyToOne(targetEntity: AcademicPeriod::class)]
+    #[ORM\JoinColumn(
+        name: 'academic_period_id',
+        referencedColumnName: 'id',
+        nullable: false,
+        onDelete: 'RESTRICT'
+    )]
+    private AcademicPeriod $academicPeriod;
 
-    #[ORM\Column(name: 'area_id', type: 'uuid')]
-    private Uuid $areaId;
+    #[ORM\ManyToOne(targetEntity: SubjectArea::class)]
+    #[ORM\JoinColumn(
+        name: 'area_id',
+        referencedColumnName: 'id',
+        nullable: false,
+        onDelete: 'RESTRICT'
+    )]
+    private SubjectArea $area;
 
     /**
      * @var non-empty-string
      */
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 180)]
     #[ORM\Column(length: 180)]
     private string $title;
 
-    #[ORM\Column(type: 'text', nullable: true)]
+    #[ORM\Column(
+        type: 'text',
+        nullable: true,
+        columnDefinition: 'TEXT DEFAULT NULL'
+    )]
     private ?string $description;
 
-    #[ORM\Column(name: 'evidence_date', type: 'date_immutable')]
+    #[ORM\Column(
+        name: 'evidence_date',
+        type: 'date_immutable'
+    )]
     private \DateTimeImmutable $evidenceDate;
 
-    #[ORM\Column(length: 30)]
-    private string $status = 'REGISTERED';
+    #[Assert\Choice(choices: self::ALLOWED_STATUSES)]
+    #[ORM\Column(
+        length: 30,
+        columnDefinition: "ENUM(" .
+            "'DRAFT'," .
+            "'REGISTERED'," .
+            "'IN_REVIEW'," .
+            "'VALIDATED'," .
+            "'REJECTED'," .
+            "'ARCHIVED'" .
+            ") NOT NULL DEFAULT 'REGISTERED'"
+    )]
+    private string $status = self::STATUS_REGISTERED;
 
-    #[ORM\Column(length: 30)]
-    private string $visibility = 'INSTITUTIONAL';
+    #[Assert\Choice(choices: self::ALLOWED_VISIBILITIES)]
+    #[ORM\Column(
+        length: 30,
+        columnDefinition: "ENUM('PRIVATE','INSTITUTIONAL') " .
+            "NOT NULL DEFAULT 'INSTITUTIONAL'"
+    )]
+    private string $visibility = self::VISIBILITY_INSTITUTIONAL;
 
-    #[ORM\Column(options: ['default' => 1])]
+    #[Assert\Positive]
+    #[ORM\Column(
+        type: 'smallint',
+        options: [
+            'unsigned' => true,
+            'default' => 1,
+        ],
+        columnDefinition: 'SMALLINT UNSIGNED NOT NULL DEFAULT 1'
+    )]
     private int $version = 1;
 
-    #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
+    /*
+     * El DEFAULT CURRENT_TIMESTAMP se alineará en el Ciclo H.
+     */
+    #[ORM\Column(
+        name: 'created_at',
+        type: 'datetime_immutable'
+    )]
     private \DateTimeImmutable $createdAt;
 
     #[ORM\Column(
@@ -70,37 +199,49 @@ final class Evidence
     private ?\DateTimeImmutable $updatedAt = null;
 
     public function __construct(
-        Uuid $tenantId,
-        Uuid $authorUserId,
-        Uuid $campusId,
-        Uuid $academicPeriodId,
-        Uuid $areaId,
+        Tenant $tenant,
+        User $author,
+        Campus $campus,
+        AcademicPeriod $academicPeriod,
+        SubjectArea $area,
         string $title,
         ?string $description,
-        \DateTimeImmutable $evidenceDate,
+        \DateTimeImmutable $evidenceDate
     ) {
-        $title = trim($title);
+        self::assertSameTenant(
+            $tenant,
+            $author->tenant(),
+            'El autor'
+        );
 
-        if ($title === '') {
-            throw new \InvalidArgumentException(
-                'El título de la evidencia no puede estar vacío.'
-            );
-        }
+        self::assertSameTenant(
+            $tenant,
+            $campus->tenant(),
+            'La sede'
+        );
 
-        $description = null === $description
-            ? null
-            : trim($description);
+        self::assertSameTenant(
+            $tenant,
+            $academicPeriod->tenant(),
+            'El periodo académico'
+        );
+
+        self::assertSameTenant(
+            $tenant,
+            $area->tenant(),
+            'El área'
+        );
 
         $this->id = Uuid::v7();
-        $this->tenantId = $tenantId;
-        $this->authorUserId = $authorUserId;
-        $this->campusId = $campusId;
-        $this->academicPeriodId = $academicPeriodId;
-        $this->areaId = $areaId;
-        $this->title = $title;
-        $this->description = '' === $description
-            ? null
-            : $description;
+        $this->tenant = $tenant;
+        $this->author = $author;
+        $this->campus = $campus;
+        $this->academicPeriod = $academicPeriod;
+        $this->area = $area;
+        $this->title = self::normalizeTitle($title);
+        $this->description = self::normalizeDescription(
+            $description
+        );
         $this->evidenceDate = $evidenceDate;
         $this->createdAt = new \DateTimeImmutable();
     }
@@ -110,29 +251,58 @@ final class Evidence
         return $this->id;
     }
 
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+
+    public function author(): User
+    {
+        return $this->author;
+    }
+
+    public function campus(): Campus
+    {
+        return $this->campus;
+    }
+
+    public function academicPeriod(): AcademicPeriod
+    {
+        return $this->academicPeriod;
+    }
+
+    public function area(): SubjectArea
+    {
+        return $this->area;
+    }
+
+    /*
+     * Adaptadores temporales para consumidores que todavía utilizan UUID.
+     */
+
     public function tenantId(): Uuid
     {
-        return $this->tenantId;
+        return $this->tenant->id();
     }
 
     public function authorUserId(): Uuid
     {
-        return $this->authorUserId;
+        return $this->author->id();
     }
 
     public function campusId(): Uuid
     {
-        return $this->campusId;
+        return $this->campus->id();
     }
 
     public function academicPeriodId(): Uuid
     {
-        return $this->academicPeriodId;
+        return $this->academicPeriod->id();
     }
 
     public function areaId(): Uuid
     {
-        return $this->areaId;
+        return $this->area->id();
     }
 
     /**
@@ -180,52 +350,148 @@ final class Evidence
 
     public function rename(string $title): void
     {
-        $title = trim($title);
-
-        if ($title === '') {
-            throw new \InvalidArgumentException(
-                'El título de la evidencia no puede estar vacío.'
-            );
-        }
-
-        $this->title = $title;
+        $this->title = self::normalizeTitle($title);
         $this->markAsUpdated();
     }
 
-    public function changeDescription(?string $description): void
-    {
-        $description = null === $description
-            ? null
-            : trim($description);
-
-        $this->description = '' === $description
-            ? null
-            : $description;
+    public function changeDescription(
+        ?string $description
+    ): void {
+        $this->description = self::normalizeDescription(
+            $description
+        );
 
         $this->markAsUpdated();
     }
 
-    public function publish(): void
-    {
-        $this->status = 'PUBLISHED';
+    public function changeEvidenceDate(
+        \DateTimeImmutable $evidenceDate
+    ): void {
+        $this->evidenceDate = $evidenceDate;
         $this->markAsUpdated();
+    }
+
+    public function register(): void
+    {
+        $this->changeStatus(self::STATUS_REGISTERED);
+    }
+
+    public function submitForReview(): void
+    {
+        $this->changeStatus(self::STATUS_IN_REVIEW);
+    }
+
+    public function validate(): void
+    {
+        $this->changeStatus(self::STATUS_VALIDATED);
+    }
+
+    public function reject(): void
+    {
+        $this->changeStatus(self::STATUS_REJECTED);
     }
 
     public function archive(): void
     {
-        $this->status = 'ARCHIVED';
-        $this->markAsUpdated();
+        $this->changeStatus(self::STATUS_ARCHIVED);
     }
 
-    public function restrictVisibility(): void
+    public function returnToDraft(): void
     {
-        $this->visibility = 'RESTRICTED';
-        $this->markAsUpdated();
+        $this->changeStatus(self::STATUS_DRAFT);
+    }
+
+    public function makePrivate(): void
+    {
+        $this->changeVisibility(
+            self::VISIBILITY_PRIVATE
+        );
     }
 
     public function makeInstitutional(): void
     {
-        $this->visibility = 'INSTITUTIONAL';
+        $this->changeVisibility(
+            self::VISIBILITY_INSTITUTIONAL
+        );
+    }
+
+    public function isDraft(): bool
+    {
+        return self::STATUS_DRAFT === $this->status;
+    }
+
+    public function isRegistered(): bool
+    {
+        return self::STATUS_REGISTERED === $this->status;
+    }
+
+    public function isInReview(): bool
+    {
+        return self::STATUS_IN_REVIEW === $this->status;
+    }
+
+    public function isValidated(): bool
+    {
+        return self::STATUS_VALIDATED === $this->status;
+    }
+
+    public function isRejected(): bool
+    {
+        return self::STATUS_REJECTED === $this->status;
+    }
+
+    public function isArchived(): bool
+    {
+        return self::STATUS_ARCHIVED === $this->status;
+    }
+
+    public function isPrivate(): bool
+    {
+        return self::VISIBILITY_PRIVATE === $this->visibility;
+    }
+
+    public function isInstitutional(): bool
+    {
+        return self::VISIBILITY_INSTITUTIONAL
+            === $this->visibility;
+    }
+
+    private function changeStatus(string $status): void
+    {
+        if (!in_array($status, self::ALLOWED_STATUSES, true)) {
+            throw new \InvalidArgumentException(
+                'El estado de la evidencia no es válido.'
+            );
+        }
+
+        if ($this->status === $status) {
+            return;
+        }
+
+        $this->status = $status;
+        $this->markAsUpdated();
+    }
+
+    private function changeVisibility(
+        string $visibility
+    ): void {
+        if (
+            !in_array(
+                $visibility,
+                self::ALLOWED_VISIBILITIES,
+                true
+            )
+        ) {
+            throw new \InvalidArgumentException(
+                'La visibilidad de la evidencia no es válida.'
+            );
+        }
+
+        if ($this->visibility === $visibility) {
+            return;
+        }
+
+        $this->visibility = $visibility;
         $this->markAsUpdated();
     }
 
@@ -233,5 +499,59 @@ final class Evidence
     {
         ++$this->version;
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private static function normalizeTitle(
+        string $title
+    ): string {
+        $title = trim($title);
+
+        if ('' === $title) {
+            throw new \InvalidArgumentException(
+                'El título de la evidencia no puede estar vacío.'
+            );
+        }
+
+        if (mb_strlen($title) > 180) {
+            throw new \InvalidArgumentException(
+                'El título de la evidencia no puede superar 180 caracteres.'
+            );
+        }
+
+        return $title;
+    }
+
+    private static function normalizeDescription(
+        ?string $description
+    ): ?string {
+        if (null === $description) {
+            return null;
+        }
+
+        $description = trim($description);
+
+        return '' === $description
+            ? null
+            : $description;
+    }
+
+    private static function assertSameTenant(
+        Tenant $expected,
+        Tenant $actual,
+        string $subject
+    ): void {
+        if ($actual->id()->equals($expected->id())) {
+            return;
+        }
+
+        throw new \InvalidArgumentException(
+            sprintf(
+                '%s y la evidencia deben pertenecer al mismo tenant.',
+                $subject
+            )
+        );
     }
 }
