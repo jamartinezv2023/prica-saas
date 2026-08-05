@@ -57,8 +57,7 @@ final class AcademicPeriod
     #[Assert\Range(min: 1, max: 255)]
     #[ORM\Column(
         type: 'smallint',
-        options: ['unsigned' => true],
-        columnDefinition: 'TINYINT UNSIGNED NOT NULL'
+        options: ['unsigned' => true]
     )]
     private int $number;
 
