@@ -72,9 +72,8 @@ final class User implements
     private string $passwordHash;
 
     #[ORM\Column(
-        length: 20,
-        columnDefinition: "ENUM('PENDING','ACTIVE','INACTIVE','LOCKED') " .
-            "NOT NULL DEFAULT 'PENDING'"
+        length: 30,
+        options: ['default' => self::STATUS_PENDING]
     )]
     private string $status = self::STATUS_PENDING;
 

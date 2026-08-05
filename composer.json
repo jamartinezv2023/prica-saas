@@ -61,6 +61,7 @@
   "scripts": {
     "test": "php bin/phpunit",
     "analyse": "php vendor/bin/phpstan analyse --memory-limit=1G",
+    "schema:check": "bash bin/check-schema-sync",
     "style:check": "php vendor/bin/php-cs-fixer fix --dry-run --diff",
     "style:fix": "php vendor/bin/php-cs-fixer fix",
     "security": "composer audit --locked",
@@ -68,7 +69,8 @@
       "@style:check",
       "@analyse",
       "@test",
-      "@security"
+      "@security",
+      "@schema:check"
     ],
     "auto-scripts": {
       "cache:clear": "symfony-cmd",

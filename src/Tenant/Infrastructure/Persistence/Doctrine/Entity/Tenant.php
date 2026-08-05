@@ -27,12 +27,7 @@ final class Tenant
 
     #[ORM\Column(
         length: 30,
-        columnDefinition: "ENUM(
-            'TRIAL',
-            'ACTIVE',
-            'SUSPENDED',
-            'CANCELLED'
-        ) NOT NULL DEFAULT 'TRIAL'"
+        options: ['default' => 'TRIAL']
     )]
     private string $status = 'TRIAL';
 

@@ -1,0 +1,351 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+PROJECT_DIR="$(
+  cd "$(dirname "${BASH_SOURCE[0]}")/.." &&
+  pwd
+)"
+
+cd "$PROJECT_DIR"
+
+TEMP_FILE="$(mktemp)"
+
+cleanup() {
+  rm -f "$TEMP_FILE"
+}
+
+trap cleanup EXIT
+
+set +e
+
+php bin/console \
+  doctrine:schema:update \
+  --dump-sql \
+  --no-interaction \
+  > "$TEMP_FILE" 2>&1
+
+COMMAND_STATUS=$?
+
+set -e
+
+if [ "$COMMAND_STATUS" -ne 0 ]; then
+  echo "ERROR: Doctrine no pudo inspeccionar el esquema."
+  cat "$TEMP_FILE"
+  exit "$COMMAND_STATUS"
+fi
+
+php -d detect_unicode=0 -r '
+declare(strict_types=1);
+
+$path = $argv[1] ?? null;
+
+if (!is_string($path) || $path === "") {
+    fwrite(
+        STDERR,
+        "ERROR: no se recibió el archivo temporal.\n"
+    );
+
+    exit(1);
+}
+
+$content = trim(
+    (string) file_get_contents($path)
+);
+
+$synchronizedMessages = [
+    "Nothing to update",
+    "database is already in sync",
+];
+
+if ($content === "") {
+    echo "CORRECTO: esquema Doctrine completamente sincronizado.\n";
+    exit(0);
+}
+
+foreach ($synchronizedMessages as $message) {
+    if (str_contains($content, $message)) {
+        echo "CORRECTO: esquema Doctrine completamente sincronizado.\n";
+        exit(0);
+    }
+}
+
+$dangerousPatterns = [
+    "DROP TABLE" => "/\bDROP\s+TABLE\b/i",
+    "CREATE TABLE" => "/\bCREATE\s+TABLE\b/i",
+    "DROP COLUMN" => "/\bDROP\s+COLUMN\b/i",
+    "ADD COLUMN" => "/\bADD\s+COLUMN\b/i",
+    "DROP FOREIGN KEY" => "/\bDROP\s+FOREIGN\s+KEY\b/i",
+    "ADD CONSTRAINT" => "/\bADD\s+CONSTRAINT\b/i",
+    "DROP INDEX" => "/\bDROP\s+INDEX\b/i",
+    "CREATE INDEX" => "/\bCREATE\s+(?:UNIQUE\s+)?INDEX\b/i",
+    "RENAME TABLE" => "/\bRENAME\s+TABLE\b/i",
+    "RENAME COLUMN" => "/\bRENAME\s+COLUMN\b/i",
+];
+
+$detectedDangerous = [];
+
+foreach ($dangerousPatterns as $name => $pattern) {
+    if (preg_match($pattern, $content) === 1) {
+        $detectedDangerous[] = $name;
+    }
+}
+
+if ($detectedDangerous !== []) {
+    echo "ERROR: se detectaron operaciones estructurales no permitidas:\n";
+
+    foreach ($detectedDangerous as $operation) {
+        echo "  - {$operation}\n";
+    }
+
+    echo "\n{$content}\n";
+    exit(1);
+}
+
+/**
+ * Diferencias residuales autorizadas:
+ *
+ * La base física conserva ENUM nativos de MariaDB, mientras que
+ * el modelo portable de Doctrine utiliza VARCHAR con longitud y
+ * valor predeterminado explícitos.
+ *
+ * @var array<string, array<string, array{
+ *     length: int,
+ *     default: string
+ * }>>
+ */
+$allowedColumns = [
+    "users" => [
+        "status" => [
+            "length" => 30,
+            "default" => "PENDING",
+        ],
+    ],
+    "tenants" => [
+        "status" => [
+            "length" => 30,
+            "default" => "TRIAL",
+        ],
+    ],
+    "evidences" => [
+        "status" => [
+            "length" => 30,
+            "default" => "REGISTERED",
+        ],
+        "visibility" => [
+            "length" => 30,
+            "default" => "INSTITUTIONAL",
+        ],
+    ],
+    "academic_periods" => [
+        "status" => [
+            "length" => 20,
+            "default" => "PLANNED",
+        ],
+    ],
+    "academic_years" => [
+        "status" => [
+            "length" => 20,
+            "default" => "PLANNED",
+        ],
+    ],
+];
+
+$statements = array_values(
+    array_filter(
+        array_map(
+            static fn (string $statement): string => trim($statement),
+            explode(";", $content)
+        ),
+        static fn (string $statement): bool => $statement !== ""
+    )
+);
+
+$unexpected = [];
+$accepted = [];
+
+foreach ($statements as $statement) {
+    $normalized = preg_replace(
+        "/\s+/",
+        " ",
+        $statement
+    );
+
+    if (!is_string($normalized)) {
+        $normalized = $statement;
+    }
+
+    if (
+        preg_match(
+            "/\bALTER\s+TABLE\s+`?([a-zA-Z0-9_]+)`?/i",
+            $statement,
+            $tableMatch
+        ) !== 1
+    ) {
+        $unexpected[] = [
+            "statement" => $normalized,
+            "reason" => "no es una sentencia ALTER TABLE reconocida",
+        ];
+
+        continue;
+    }
+
+    $table = strtolower($tableMatch[1]);
+
+    if (!array_key_exists($table, $allowedColumns)) {
+        $unexpected[] = [
+            "statement" => $normalized,
+            "reason" => "la tabla {$table} no está autorizada",
+        ];
+
+        continue;
+    }
+
+    preg_match_all(
+        "/\bCHANGE\s+`?([a-zA-Z0-9_]+)`?\s+"
+        . "`?([a-zA-Z0-9_]+)`?\s+"
+        . "VARCHAR\((\d+)\)\s+"
+        . "DEFAULT\s+\x27([^\x27]+)\x27\s+"
+        . "NOT\s+NULL/i",
+        $statement,
+        $columnMatches,
+        PREG_SET_ORDER
+    );
+
+    if ($columnMatches === []) {
+        $unexpected[] = [
+            "statement" => $normalized,
+            "reason" => "no contiene únicamente cambios VARCHAR autorizados",
+        ];
+
+        continue;
+    }
+
+    $recognizedFragments = [];
+
+    foreach ($columnMatches as $match) {
+        $sourceColumn = strtolower($match[1]);
+        $targetColumn = strtolower($match[2]);
+        $length = (int) $match[3];
+        $default = $match[4];
+
+        if ($sourceColumn !== $targetColumn) {
+            $unexpected[] = [
+                "statement" => $normalized,
+                "reason" => "la columna cambia de nombre",
+            ];
+
+            continue 2;
+        }
+
+        if (
+            !array_key_exists(
+                $sourceColumn,
+                $allowedColumns[$table]
+            )
+        ) {
+            $unexpected[] = [
+                "statement" => $normalized,
+                "reason" => "la columna {$sourceColumn} no está autorizada",
+            ];
+
+            continue 2;
+        }
+
+        $expected = $allowedColumns[$table][$sourceColumn];
+
+        if ($length !== $expected["length"]) {
+            $unexpected[] = [
+                "statement" => $normalized,
+                "reason" => sprintf(
+                    "longitud inesperada para %s.%s: %d",
+                    $table,
+                    $sourceColumn,
+                    $length
+                ),
+            ];
+
+            continue 2;
+        }
+
+        if ($default !== $expected["default"]) {
+            $unexpected[] = [
+                "statement" => $normalized,
+                "reason" => sprintf(
+                    "valor predeterminado inesperado para %s.%s: %s",
+                    $table,
+                    $sourceColumn,
+                    $default
+                ),
+            ];
+
+            continue 2;
+        }
+
+        $recognizedFragments[] = $match[0];
+    }
+
+    $statementWithoutAuthorizedChanges = $statement;
+
+    foreach ($recognizedFragments as $fragment) {
+        $statementWithoutAuthorizedChanges = str_replace(
+            $fragment,
+            "",
+            $statementWithoutAuthorizedChanges
+        );
+    }
+
+    $statementWithoutAuthorizedChanges = preg_replace(
+        [
+            "/\bALTER\s+TABLE\s+`?[a-zA-Z0-9_]+`?/i",
+            "/[\s,]+/",
+        ],
+        "",
+        $statementWithoutAuthorizedChanges
+    );
+
+    if (
+        is_string($statementWithoutAuthorizedChanges)
+        && trim($statementWithoutAuthorizedChanges) !== ""
+    ) {
+        $unexpected[] = [
+            "statement" => $normalized,
+            "reason" => "contiene fragmentos SQL adicionales no autorizados",
+        ];
+
+        continue;
+    }
+
+    $accepted[] = $normalized . ";";
+}
+
+if ($unexpected !== []) {
+    echo "ERROR: Doctrine detectó diferencias fuera de "
+        . "la compatibilidad autorizada.\n";
+
+    foreach ($unexpected as $item) {
+        echo "\nMotivo: {$item["reason"]}\n";
+        echo "{$item["statement"]};\n";
+    }
+
+    exit(1);
+}
+
+if ($accepted === []) {
+    echo "ERROR: Doctrine produjo una salida no vacía, "
+        . "pero no se reconocieron diferencias permitidas.\n";
+
+    echo "{$content}\n";
+    exit(1);
+}
+
+echo "CORRECTO: no existen diferencias estructurales "
+    . "entre Doctrine y la base de datos.\n";
+
+echo "INFORMACIÓN: únicamente permanecen diferencias "
+    . "conocidas entre ENUM físicos y VARCHAR portables:\n";
+
+foreach ($accepted as $statement) {
+    echo "  - {$statement}\n";
+}
+' "$TEMP_FILE"

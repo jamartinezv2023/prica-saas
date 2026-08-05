@@ -152,22 +152,14 @@ final class Evidence
     #[Assert\Choice(choices: self::ALLOWED_STATUSES)]
     #[ORM\Column(
         length: 30,
-        columnDefinition: "ENUM(" .
-            "'DRAFT'," .
-            "'REGISTERED'," .
-            "'IN_REVIEW'," .
-            "'VALIDATED'," .
-            "'REJECTED'," .
-            "'ARCHIVED'" .
-            ") NOT NULL DEFAULT 'REGISTERED'"
+        options: ['default' => self::STATUS_REGISTERED]
     )]
     private string $status = self::STATUS_REGISTERED;
 
     #[Assert\Choice(choices: self::ALLOWED_VISIBILITIES)]
     #[ORM\Column(
         length: 30,
-        columnDefinition: "ENUM('PRIVATE','INSTITUTIONAL') " .
-            "NOT NULL DEFAULT 'INSTITUTIONAL'"
+        options: ['default' => self::VISIBILITY_INSTITUTIONAL]
     )]
     private string $visibility = self::VISIBILITY_INSTITUTIONAL;
 

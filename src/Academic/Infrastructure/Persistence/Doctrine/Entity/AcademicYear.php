@@ -53,8 +53,7 @@ final class AcademicYear
     #[Assert\Choice(choices: self::ALLOWED_STATUSES)]
     #[ORM\Column(
         length: 20,
-        columnDefinition: "ENUM('PLANNED','ACTIVE','CLOSED') " .
-            "NOT NULL DEFAULT 'PLANNED'"
+        options: ['default' => self::STATUS_PLANNED]
     )]
     private string $status = self::STATUS_PLANNED;
 
