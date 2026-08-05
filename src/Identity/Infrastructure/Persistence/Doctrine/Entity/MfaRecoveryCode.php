@@ -70,7 +70,7 @@ final class MfaRecoveryCode
     #[ORM\Column(
         name: 'created_at',
         type: 'datetime_immutable',
-        columnDefinition: 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP'
+        options: ['default' => 'CURRENT_TIMESTAMP']
     )]
     private \DateTimeImmutable $createdAt;
 

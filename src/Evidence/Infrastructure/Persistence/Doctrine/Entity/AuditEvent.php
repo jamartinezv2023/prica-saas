@@ -101,7 +101,8 @@ final class AuditEvent
 
     #[ORM\Column(
         name: 'created_at',
-        type: 'datetime_immutable'
+        type: 'datetime_immutable',
+        options: ['default' => 'CURRENT_TIMESTAMP']
     )]
     private \DateTimeImmutable $createdAt;
 
