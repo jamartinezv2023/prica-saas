@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+PROJECT_DIR="$(
+  cd "$(dirname "${BASH_SOURCE[0]}")/.." &&
+  pwd
+)"
+
+cd "$PROJECT_DIR"
+
+BASE_COMPOSE="docker-compose.yml"
+TEST_COMPOSE="compose.testcontainers.yaml"
+
+if [ ! -f "$BASE_COMPOSE" ]; then
+  echo "ERROR: no existe $BASE_COMPOSE" >&2
+  exit 1
+fi
+
+if [ ! -f "$TEST_COMPOSE" ]; then
+  echo "ERROR: no existe $TEST_COMPOSE" >&2
+  exit 1
+fi
+
+if [ ! -S /var/run/docker.sock ]; then
+  echo \
+    "ERROR: Docker no está disponible en /var/run/docker.sock" \
+    >&2
+  exit 1
+fi
+
+docker compose \
+  -f "$BASE_COMPOSE" \
+  -f "$TEST_COMPOSE" \
+  config --quiet
+
+echo "============================================================"
+echo "PRICA — PRUEBAS DE INTEGRACIÓN CON TESTCONTAINERS"
+echo "============================================================"
+
+docker compose \
+  -f "$BASE_COMPOSE" \
+  -f "$TEST_COMPOSE" \
+  run \
+  --rm \
+  --no-deps \
+  app \
+  sh -lc '
+    set -eu
+
+    git config --global \
+      --add safe.directory /var/www/html
+
+    composer integration:inside
+  '
