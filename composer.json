@@ -78,7 +78,9 @@
       "cache:clear": "symfony-cmd",
       "assets:install %PUBLIC_DIR%": "symfony-cmd"
     },
-    "integration:inside": "php vendor/bin/phpunit -c phpunit.integration.xml --testdox"
+    "integration:inside": "php vendor/bin/phpunit -c phpunit.integration.xml --testdox",
+    "test:environment": "bash bin/check-test-environment",
+    "test:integration": "bash bin/test-integration"
   },
   "config": {
     "sort-packages": true,

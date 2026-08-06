@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+PROJECT_DIR="$(
+  cd "$(dirname "${BASH_SOURCE[0]}")/.." &&
+  pwd
+)"
+
+cd "$PROJECT_DIR"
+
+echo "============================================================"
+echo "PRICA — DIAGNÓSTICO DEL ENTORNO DE PRUEBAS"
+echo "============================================================"
+
+echo
+echo "----- Docker -----"
+
+docker version \
+  --format \
+  'Cliente={{.Client.Version}} Servidor={{.Server.Version}}'
+
+echo
+echo "----- Docker Compose -----"
+
+docker compose version
+
+echo
+echo "----- Socket -----"
+
+if [ -S /var/run/docker.sock ]; then
+  echo "CORRECTO: /var/run/docker.sock disponible en WSL"
+else
+  echo "ERROR: /var/run/docker.sock no está disponible" >&2
+  exit 1
+fi
+
+echo
+echo "----- Compose Testcontainers -----"
+
+docker compose \
+  -f docker-compose.yml \
+  -f compose.testcontainers.yaml \
+  config --quiet
+
+echo "CORRECTO: configuración combinada válida"
+
+echo
+echo "----- PHP del contenedor -----"
+
+docker compose exec -T app php -v |
+head -n 2
+
+echo
+echo "----- Extensiones requeridas -----"
+
+for extension in \
+  curl \
+  dom \
+  json \
+  mbstring \
+  pdo \
+  pdo_mysql
+do
+  if docker compose exec -T app php -m |
+    grep -qi "^${extension}$"
+  then
+    echo "CORRECTO: $extension"
+  else
+    echo "ERROR: falta la extensión $extension" >&2
+    exit 1
+  fi
+done
+
+echo
+echo "----- Testcontainers -----"
+
+docker compose exec -T app php -r '
+require "vendor/autoload.php";
+
+$classes = [
+    Testcontainers\Modules\MariaDBContainer::class,
+    Testcontainers\Wait\WaitForHostPort::class,
+];
+
+foreach ($classes as $class) {
+    if (!class_exists($class)) {
+        fwrite(
+            STDERR,
+            "ERROR: clase no disponible: {$class}\n"
+        );
+
+        exit(1);
+    }
+
+    echo "CORRECTO: {$class}\n";
+}
+'
+
+echo
+echo "CORRECTO: entorno apto para pruebas reproducibles"
