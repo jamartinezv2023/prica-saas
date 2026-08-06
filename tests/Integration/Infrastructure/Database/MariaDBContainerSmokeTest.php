@@ -8,6 +8,7 @@ use PDO;
 use PDOStatement;
 use PHPUnit\Framework\TestCase;
 use Testcontainers\Modules\MariaDBContainer;
+use Testcontainers\Wait\WaitForHostPort;
 
 final class MariaDBContainerSmokeTest extends TestCase
 {
@@ -18,8 +19,11 @@ final class MariaDBContainerSmokeTest extends TestCase
         $password = 'prica_test_password';
 
         /*
-         * MariaDBContainer espera únicamente la versión.
-         * Internamente construye la imagen "mariadb:<version>".
+         * MariaDBContainer recibe únicamente la versión.
+         *
+         * WaitForHostPort reemplaza la espera interna basada en
+         * mariadb-admin y evita timeouts intermitentes durante la
+         * inicialización del entrypoint de MariaDB.
          */
         $container = (new MariaDBContainer(
             '10.11'
@@ -28,6 +32,9 @@ final class MariaDBContainerSmokeTest extends TestCase
             ->withMariaDBUser(
                 $username,
                 $password
+            )
+            ->withWait(
+                new WaitForHostPort()
             )
             ->start();
 
@@ -38,23 +45,12 @@ final class MariaDBContainerSmokeTest extends TestCase
             self::assertNotSame('', $host);
             self::assertGreaterThan(0, $port);
 
-            $pdo = new PDO(
-                sprintf(
-                    'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-                    $host,
-                    $port,
-                    $database
-                ),
+            $pdo = $this->connectWithRetry(
+                $host,
+                $port,
+                $database,
                 $username,
-                $password,
-                [
-                    PDO::ATTR_ERRMODE
-                        => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE
-                        => PDO::FETCH_ASSOC,
-                    PDO::ATTR_EMULATE_PREPARES
-                        => false,
-                ]
+                $password
             );
 
             $versionStatement = $pdo->query(
@@ -126,5 +122,63 @@ final class MariaDBContainerSmokeTest extends TestCase
         } finally {
             $container->stop();
         }
+    }
+
+    private function connectWithRetry(
+        string $host,
+        int $port,
+        string $database,
+        string $username,
+        string $password
+    ): PDO {
+        $deadline = microtime(true) + 120.0;
+        $lastException = null;
+
+        do {
+            try {
+                $pdo = new PDO(
+                    sprintf(
+                        'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+                        $host,
+                        $port,
+                        $database
+                    ),
+                    $username,
+                    $password,
+                    [
+                        PDO::ATTR_ERRMODE
+                            => PDO::ERRMODE_EXCEPTION,
+                        PDO::ATTR_DEFAULT_FETCH_MODE
+                            => PDO::FETCH_ASSOC,
+                        PDO::ATTR_EMULATE_PREPARES
+                            => false,
+                        PDO::ATTR_TIMEOUT
+                            => 5,
+                    ]
+                );
+
+                $statement = $pdo->query(
+                    'SELECT 1'
+                );
+
+                if ($statement instanceof PDOStatement) {
+                    return $pdo;
+                }
+            } catch (\PDOException $exception) {
+                $lastException = $exception;
+            }
+
+            usleep(500_000);
+        } while (microtime(true) < $deadline);
+
+        throw new \RuntimeException(
+            sprintf(
+                'MariaDB no estuvo disponible en %s:%d después de 120 segundos.',
+                $host,
+                $port
+            ),
+            0,
+            $lastException
+        );
     }
 }
