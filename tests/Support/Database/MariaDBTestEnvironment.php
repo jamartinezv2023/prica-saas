@@ -12,6 +12,10 @@ use Testcontainers\Wait\WaitForHostPort;
 
 final class MariaDBTestEnvironment
 {
+    private const PORT_MAPPING_TIMEOUT_SECONDS = 30.0;
+
+    private const PORT_MAPPING_RETRY_MICROSECONDS = 100_000;
+
     private function __construct(
         private readonly StartedGenericContainer $container,
         private readonly MariaDBConnection $connection,
@@ -39,7 +43,9 @@ final class MariaDBTestEnvironment
         try {
             $connection = new MariaDBConnection(
                 $container->getHost(),
-                $container->getFirstMappedPort(),
+                self::firstMappedPortWithRetry(
+                    $container
+                ),
                 $database,
                 $username,
                 $password
@@ -76,6 +82,41 @@ final class MariaDBTestEnvironment
         $this->container->stop();
     }
 
+    private static function firstMappedPortWithRetry(
+        StartedGenericContainer $container
+    ): int {
+        $deadline = microtime(true)
+            + self::PORT_MAPPING_TIMEOUT_SECONDS;
+
+        $lastException = null;
+
+        do {
+            try {
+                $port = $container->getFirstMappedPort();
+
+                if ($port > 0) {
+                    return $port;
+                }
+            } catch (\RuntimeException $exception) {
+                $lastException = $exception;
+            }
+
+            usleep(
+                self::PORT_MAPPING_RETRY_MICROSECONDS
+            );
+        } while (microtime(true) < $deadline);
+
+        throw new \RuntimeException(
+            sprintf(
+                'Docker no publicó un puerto para MariaDB '
+                . 'después de %.0f segundos.',
+                self::PORT_MAPPING_TIMEOUT_SECONDS
+            ),
+            0,
+            $lastException
+        );
+    }
+
     private static function connectWithRetry(
         MariaDBConnection $connection
     ): PDO {
@@ -95,8 +136,6 @@ final class MariaDBTestEnvironment
                             => PDO::FETCH_ASSOC,
                         PDO::ATTR_EMULATE_PREPARES
                             => false,
-                        PDO::ATTR_TIMEOUT
-                            => 5,
                     ]
                 );
 
@@ -116,7 +155,8 @@ final class MariaDBTestEnvironment
 
         throw new \RuntimeException(
             sprintf(
-                'MariaDB no estuvo disponible en %s:%d después de 120 segundos.',
+                'MariaDB no estuvo disponible en %s:%d '
+                . 'después de 120 segundos.',
                 $connection->host(),
                 $connection->port()
             ),

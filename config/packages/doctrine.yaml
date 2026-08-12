@@ -29,3 +29,7 @@ doctrine:
         type: attribute
         dir: '%kernel.project_dir%/src/Audit/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Audit\Infrastructure\Persistence\Doctrine\Entity'
+      Sync:
+        type: attribute
+        dir: '%kernel.project_dir%/src/Sync/Infrastructure/Persistence/Doctrine/Entity'
+        prefix: 'App\Sync\Infrastructure\Persistence\Doctrine\Entity'

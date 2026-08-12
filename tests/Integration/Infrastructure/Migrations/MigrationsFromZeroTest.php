@@ -36,6 +36,7 @@ final class MigrationsFromZeroTest extends TestCase
         'persons',
         'roles',
         'subject_areas',
+        'sync_journal',
         'tenant_branding',
         'tenants',
         'user_roles',
