@@ -256,6 +256,58 @@ final class EvidenceTest extends TestCase
         self::assertNotNull($evidence->updatedAt());
     }
 
+    public function testActualizaContenidoComoUnaSolaOperacion(): void
+    {
+        $fixture = $this->createFixture();
+        $evidence = $fixture['evidence'];
+
+        $evidence->updateContent(
+            'Título sincronizado',
+            'Descripción sincronizada',
+            new \DateTimeImmutable('2026-08-06')
+        );
+
+        self::assertSame(
+            'Título sincronizado',
+            $evidence->title()
+        );
+        self::assertSame(
+            'Descripción sincronizada',
+            $evidence->description()
+        );
+        self::assertSame(
+            '2026-08-06',
+            $evidence->evidenceDate()->format('Y-m-d')
+        );
+        self::assertSame(
+            2,
+            $evidence->version()
+        );
+        self::assertNotNull(
+            $evidence->updatedAt()
+        );
+    }
+
+    public function testActualizarContenidoSinCambiosNoIncrementaVersion(): void
+    {
+        $fixture = $this->createFixture();
+        $evidence = $fixture['evidence'];
+
+        $evidence->updateContent(
+            $evidence->title(),
+            $evidence->description(),
+            $evidence->evidenceDate()
+        );
+
+        self::assertSame(
+            1,
+            $evidence->version()
+        );
+        self::assertNull(
+            $evidence->updatedAt()
+        );
+    }
+
     public function testNormalizaDescripcionVaciaANull(): void
     {
         $fixture = $this->createFixture();

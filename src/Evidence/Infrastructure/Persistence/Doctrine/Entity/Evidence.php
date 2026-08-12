@@ -364,6 +364,34 @@ final class Evidence
         $this->markAsUpdated();
     }
 
+    public function updateContent(
+        string $title,
+        ?string $description,
+        \DateTimeImmutable $evidenceDate
+    ): void {
+        $normalizedTitle = self::normalizeTitle($title);
+        $normalizedDescription = self::normalizeDescription(
+            $description
+        );
+
+        $sameDate = $this->evidenceDate->format('Y-m-d')
+            === $evidenceDate->format('Y-m-d');
+
+        if (
+            $this->title === $normalizedTitle
+            && $this->description === $normalizedDescription
+            && $sameDate
+        ) {
+            return;
+        }
+
+        $this->title = $normalizedTitle;
+        $this->description = $normalizedDescription;
+        $this->evidenceDate = $evidenceDate;
+
+        $this->markAsUpdated();
+    }
+
     public function register(): void
     {
         $this->changeStatus(self::STATUS_REGISTERED);

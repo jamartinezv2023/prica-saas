@@ -137,6 +137,8 @@ try {
         $entry
     );
 
+    $entityManager->flush();
+
     /*
      * Clear() obliga a que las siguientes lecturas salgan
      * realmente de MariaDB y no del Unit of Work.
