@@ -137,6 +137,63 @@ try {
         $entry
     );
 
+    $serverSequenceA = $entry->serverSequence();
+
+    requireCondition(
+        null !== $serverSequenceA
+            && $serverSequenceA > 0,
+        'La primera entrada no recibió una secuencia servidor positiva.'
+    );
+
+    /*
+     * Segunda operación independiente.
+     *
+     * Debe recibir una posición estrictamente posterior a la primera.
+     */
+    $operationIdB = Uuid::v7();
+    $entityIdB = Uuid::v7();
+
+    $fingerprintB = hash(
+        'sha256',
+        'prica-offline-operation-b'
+    );
+
+    $payloadB = [
+        'title' => 'Segunda evidencia sincronizada',
+        'version' => 8,
+        'offline' => true,
+    ];
+
+    $entryB = new SyncJournalEntry(
+        operationId: $operationIdB,
+        tenantId: $tenantId,
+        deviceId: $deviceId,
+        entityType: 'Evidence',
+        entityId: $entityIdB,
+        operationType: 'UPDATE',
+        baseVersion: 7,
+        fingerprint: $fingerprintB,
+        decision: 'APPLY',
+        payload: $payloadB,
+        occurredAt: new DateTimeImmutable(
+            '2026-08-08T20:01:00-05:00'
+        ),
+        serverVersion: 7
+    );
+
+    $writer->save(
+        $entryB
+    );
+
+    $serverSequenceB = $entryB->serverSequence();
+
+    requireCondition(
+        null !== $serverSequenceB
+            && $serverSequenceB > $serverSequenceA,
+        'La segunda entrada no recibió una secuencia '
+        . 'estrictamente posterior a la primera.'
+    );
+
     $entityManager->flush();
 
     /*
@@ -238,6 +295,72 @@ try {
     requireCondition(
         4 === $reloaded->serverVersion(),
         'La versión de servidor persistida no coincide.'
+    );
+
+
+    requireCondition(
+        $serverSequenceA === $reloaded->serverSequence(),
+        'La secuencia servidor de la primera entrada '
+        . 'no sobrevivió a la persistencia.'
+    );
+
+    $reloadedB = $entityManager->find(
+        SyncJournalEntry::class,
+        $operationIdB
+    );
+
+    if (!$reloadedB instanceof SyncJournalEntry) {
+        throw new RuntimeException(
+            'La segunda SyncJournalEntry no pudo recargarse.'
+        );
+    }
+
+    requireCondition(
+        $serverSequenceB === $reloadedB->serverSequence(),
+        'La secuencia servidor de la segunda entrada '
+        . 'no sobrevivió a la persistencia.'
+    );
+
+    requireCondition(
+        null !== $reloaded->serverSequence()
+            && null !== $reloadedB->serverSequence()
+            && $reloadedB->serverSequence()
+                > $reloaded->serverSequence(),
+        'El orden monotónico no sobrevivió al round-trip '
+        . 'contra MariaDB.'
+    );
+
+    /*
+     * Verificación física independiente del Unit of Work.
+     */
+    $physicalSequences = $entityManager
+        ->getConnection()
+        ->fetchFirstColumn(
+            <<<'SQL'
+                SELECT server_sequence
+                FROM sync_journal
+                WHERE operation_id IN (:operation_a, :operation_b)
+                ORDER BY server_sequence ASC
+                SQL,
+            [
+                'operation_a' => $operationId->toBinary(),
+                'operation_b' => $operationIdB->toBinary(),
+            ]
+        );
+
+    requireCondition(
+        2 === count($physicalSequences),
+        'MariaDB no contiene físicamente las dos entradas esperadas.'
+    );
+
+    requireCondition(
+        (int) $physicalSequences[0] === $serverSequenceA,
+        'La posición física de la primera entrada no coincide.'
+    );
+
+    requireCondition(
+        (int) $physicalSequences[1] === $serverSequenceB,
+        'La posición física de la segunda entrada no coincide.'
     );
 
     /*

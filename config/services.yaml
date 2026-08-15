@@ -25,3 +25,6 @@ services:
 
     App\Sync\Application\Port\SyncEntityGateway:
         alias: App\Sync\Infrastructure\Entity\EvidenceSyncAdapter
+
+    App\Sync\Application\Port\SyncChangeFeed:
+        alias: App\Sync\Infrastructure\Persistence\Doctrine\Repository\DoctrineSyncChangeFeed

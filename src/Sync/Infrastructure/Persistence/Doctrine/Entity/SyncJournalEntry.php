@@ -22,6 +22,14 @@ use Symfony\Component\Validator\Constraints as Assert;
     name: 'idx_sync_tenant_processed',
     columns: ['tenant_id', 'processed_at']
 )]
+#[ORM\Index(
+    name: 'idx_sync_tenant_server_sequence',
+    columns: ['tenant_id', 'server_sequence']
+)]
+#[ORM\UniqueConstraint(
+    name: 'uq_sync_server_sequence',
+    columns: ['server_sequence']
+)]
 final class SyncJournalEntry
 {
     #[ORM\Id]
@@ -30,6 +38,12 @@ final class SyncJournalEntry
         type: 'uuid'
     )]
     private Uuid $operationId;
+
+    #[ORM\Column(
+        name: 'server_sequence',
+        type: 'bigint'
+    )]
+    private ?int $serverSequence = null;
 
     #[ORM\Column(
         name: 'tenant_id',
@@ -210,6 +224,30 @@ final class SyncJournalEntry
     {
         return $this->tenantId;
     }
+
+    public function serverSequence(): ?int
+    {
+        return $this->serverSequence;
+    }
+
+    public function assignServerSequence(
+        int $serverSequence
+    ): void {
+        if ($serverSequence <= 0) {
+            throw new \InvalidArgumentException(
+                'La secuencia servidor debe ser positiva.'
+            );
+        }
+
+        if (null !== $this->serverSequence) {
+            throw new \LogicException(
+                'La secuencia servidor ya fue asignada.'
+            );
+        }
+
+        $this->serverSequence = $serverSequence;
+    }
+
 
     public function deviceId(): Uuid
     {
