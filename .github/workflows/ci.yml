@@ -16,7 +16,9 @@ jobs:
       APP_ENV: test
       APP_SECRET: ci-only-not-for-production
       DATABASE_URL: 'mysql://prica:prica@127.0.0.1:3306/prica_test?serverVersion=10.11.0-MariaDB&charset=utf8mb4'
-      TRUSTED_HOSTS: '^(localhost|127\.0\.0\.1)
+      TRUSTED_HOSTS: '^(localhost|127\.0\.0\.1|localhost\.test)$'
+      TRUSTED_PROXIES: '127.0.0.1'
+      DEFAULT_URI: 'http://localhost'
     services:
       mariadb:
         image: mariadb:10.11
@@ -120,106 +122,3 @@ jobs:
           push: false
           tags: prica-saas:${{ github.sha }}
 
-      TRUSTED_PROXIES: '127.0.0.1'
-      DEFAULT_URI: 'http://localhost'
-    services:
-      mariadb:
-        image: mariadb:10.11
-        env:
-          MARIADB_DATABASE: prica_test
-          MARIADB_USER: prica
-          MARIADB_PASSWORD: prica
-          MARIADB_ROOT_PASSWORD: root
-        ports: ['3306:3306']
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          coverage: xdebug
-          extensions: mbstring, intl, pdo_mysql, zip
-
-      - uses: ramsey/composer-install@v3
-
-      - name: Composer validate
-        run: composer validate --no-check-publish
-
-      - name: PHP-CS-Fixer
-        run: composer style:check
-
-      - name: PHPStan nivel 8
-        run: composer analyse
-
-      - name: PHPUnit con informes Clover y JUnit
-        run: |
-          mkdir -p var/coverage var/test-results
-          php bin/phpunit --coverage-clover var/coverage/clover.xml --log-junit var/test-results/junit.xml
-
-      - name: Publicar evidencia de pruebas incluso ante fallos
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: prica-quality-reports
-          path: |
-            var/coverage/clover.xml
-            var/test-results/junit.xml
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Auditar dependencias
-        if: ${{ always() }}
-        run: composer audit --locked
-
-  sonarcloud:
-    name: Analisis SonarCloud
-    needs: quality
-    if: ${{ needs.quality.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Descargar informes de calidad
-        uses: actions/download-artifact@v4
-        with:
-          name: prica-quality-reports
-
-      - name: Verificar token de SonarCloud
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          if [ -z "$SONAR_TOKEN" ]; then
-            echo "::error::Configure SONAR_TOKEN as a GitHub Actions repository secret"
-            exit 1
-          fi
-
-      - name: Publicar analisis a SonarCloud
-        uses: SonarSource/sonarqube-scan-action@v6
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        with:
-          args: >-
-            -Dsonar.host.url=https://sonarcloud.io
-
-  container:
-    needs: quality
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Construccion Docker reproducible
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: deploy/docker/Dockerfile
-          push: false
-          tags: prica-saas:${{ github.sha }}
