@@ -1,14 +1,13 @@
-name: Calidad y construcción
+name: Calidad y construccion
 
 on:
   push:
     branches: [main, develop]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
-  security-events: write
-  packages: write
 
 jobs:
   quality:
@@ -29,25 +28,80 @@ jobs:
           --health-retries=10
     steps:
       - uses: actions/checkout@v4
+
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           coverage: xdebug
           extensions: mbstring, intl, pdo_mysql, zip
+
       - uses: ramsey/composer-install@v3
-      - run: composer style:check
-      - run: composer analyse
-      - run: mkdir -p var/coverage var/test-results
-      - run: php bin/phpunit --coverage-clover var/coverage/clover.xml --log-junit var/test-results/junit.xml
-      - run: composer audit --locked
+
+      - name: Composer validate
+        run: composer validate --strict
+
+      - name: PHP-CS-Fixer
+        run: composer style:check
+
+      - name: PHPStan nivel 8
+        run: composer analyse
+
+      - name: PHPUnit con informes Clover y JUnit
+        run: |
+          mkdir -p var/coverage var/test-results
+          php bin/phpunit --coverage-clover var/coverage/clover.xml --log-junit var/test-results/junit.xml
+
+      - name: Publicar evidencia de pruebas incluso ante fallos
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prica-quality-reports
+          path: |
+            var/coverage/clover.xml
+            var/test-results/junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Auditar dependencias
+        if: ${{ always() }}
+        run: composer audit --locked
+
+  sonarcloud:
+    name: Analisis SonarCloud
+    needs: quality
+    if: ${{ needs.quality.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Descargar informes de calidad
+        uses: actions/download-artifact@v4
+        with:
+          name: prica-quality-reports
+
+      - name: Publicar analisis a SonarCloud
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.host.url=https://sonarcloud.io
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   container:
     needs: quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+
+      - name: Construccion Docker reproducible
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: deploy/docker/Dockerfile
