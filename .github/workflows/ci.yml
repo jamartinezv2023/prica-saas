@@ -1,18 +1,24 @@
-name: Calidad y construcción
+name: Calidad y construccion
 
 on:
   push:
     branches: [main, develop]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
-  security-events: write
-  packages: write
 
 jobs:
   quality:
     runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      APP_SECRET: ci-only-not-for-production
+      DATABASE_URL: 'mysql://prica:prica@127.0.0.1:3306/prica_test?serverVersion=10.11.0-MariaDB&charset=utf8mb4'
+      TRUSTED_HOSTS: '^(localhost|127\.0\.0\.1|localhost\.test)$'
+      TRUSTED_PROXIES: '127.0.0.1'
+      DEFAULT_URI: 'http://localhost'
     services:
       mariadb:
         image: mariadb:10.11
@@ -29,27 +35,147 @@ jobs:
           --health-retries=10
     steps:
       - uses: actions/checkout@v4
+
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           coverage: xdebug
           extensions: mbstring, intl, pdo_mysql, zip
+
       - uses: ramsey/composer-install@v3
-      - run: composer style:check
-      - run: composer analyse
-      - run: mkdir -p var/coverage var/test-results
-      - run: php bin/phpunit --coverage-clover var/coverage/clover.xml --log-junit var/test-results/junit.xml
-      - run: composer audit --locked
+
+      - name: Composer validate
+        run: composer validate --no-check-publish
+
+      - name: PHP-CS-Fixer
+        run: composer style:check
+
+      - name: PHPStan nivel 8
+        run: composer analyse
+
+      - name: PHPUnit con informes Clover y JUnit
+        run: |
+          mkdir -p var/coverage var/test-results
+          php bin/phpunit --coverage-clover var/coverage/clover.xml --log-junit var/test-results/junit.xml
+
+      - name: Cobertura exclusivamente unitaria
+        run: |
+          php bin/phpunit --testsuite Unit --coverage-clover var/coverage/unit-clover.xml --log-junit var/test-results/unit-junit.xml
+          php -r '$x = simplexml_load_file("var/coverage/unit-clover.xml"); $m = $x->project->metrics; $total = (int) $m["statements"]; $covered = (int) $m["coveredstatements"]; if ($total <= 0) { exit(1); } printf("Unit statement coverage: %.2f%%\n", 100 * $covered / $total); exit(2 * $covered >= $total ? 0 : 1);'
+
+      - name: Publicar evidencia de pruebas incluso ante fallos
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prica-quality-reports
+          path: |
+            var/coverage/clover.xml
+            var/test-results/junit.xml
+            var/coverage/unit-clover.xml
+            var/test-results/unit-junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Auditar dependencias
+        if: ${{ always() }}
+        run: composer audit --locked
+
+  integration:
+    name: MariaDB integration (Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_ENV: test
+      APP_DEBUG: '0'
+      APP_SECRET: ci-integration-only-not-for-production
+      DATABASE_URL: 'mysql://isolated:isolated@127.0.0.1:1/prica_unavailable?serverVersion=10.11.0-MariaDB&charset=utf8mb4'
+      TRUSTED_HOSTS: '^(localhost|127\.0\.0\.1|localhost\.test)$'
+      TRUSTED_PROXIES: '127.0.0.1'
+      DEFAULT_URI: 'http://localhost'
+      MAILER_DSN: 'null://null'
+      DOCKER_HOST: 'unix:///var/run/docker.sock'
+      TESTCONTAINERS_HOST_OVERRIDE: '127.0.0.1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: mbstring, intl, pdo_mysql, zip, curl, fileinfo, gd
+
+      - name: Prepare isolated test environment
+        run: |
+          docker info
+          test -S /var/run/docker.sock
+          if [ ! -f .env ]; then printf 'APP_ENV=test\n' > .env; fi
+          mkdir -p var/test-results
+
+      - uses: ramsey/composer-install@v3
+
+      - name: Execute real MariaDB integration suite
+        run: |
+          php vendor/bin/phpunit -c phpunit.integration.xml --testdox --fail-on-skipped --fail-on-incomplete --log-junit var/test-results/integration-junit.xml
+
+      - name: Verify integration evidence
+        run: |
+          php -r '$x = simplexml_load_file("var/test-results/integration-junit.xml"); if ($x === false || count($x->xpath("//testcase")) === 0 || count($x->xpath("//failure|//error|//skipped")) !== 0) { exit(1); } printf("Integration cases: %d\n", count($x->xpath("//testcase")));'
+
+      - name: Publish integration evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prica-mariadb-integration-reports
+          path: var/test-results/integration-junit.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  sonarcloud:
+    name: Analisis SonarCloud
+    needs: quality
+    if: ${{ needs.quality.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Descargar informes de calidad
+        uses: actions/download-artifact@v4
+        with:
+          name: prica-quality-reports
+          path: var
+
+      - name: Verificar token de SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Configure SONAR_TOKEN as a GitHub Actions repository secret"
+            exit 1
+          fi
+
+      - name: Publicar analisis a SonarCloud
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.host.url=https://sonarcloud.io
 
   container:
     needs: quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+
+      - name: Construccion Docker reproducible
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: deploy/docker/Dockerfile
           push: false
           tags: prica-saas:${{ github.sha }}
+

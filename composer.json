@@ -1,93 +1,119 @@
 {
-  "name": "prica/gestion-ambiental-saas",
-  "description": "SaaS multiinstitucional de gestión ambiental y evidencias",
-  "type": "project",
-  "license": "proprietary",
-  "require": {
-    "php": "^8.3 || ^8.4",
-    "ext-ctype": "*",
-    "ext-iconv": "*",
-    "ext-json": "*",
-    "ext-mbstring": "*",
-    "ext-pdo": "*",
-    "ext-pdo_mysql": "*",
-    "ext-zip": "*",
-    "doctrine/dbal": "^4.3",
-    "doctrine/doctrine-bundle": "^2.13",
-    "doctrine/doctrine-migrations-bundle": "^3.4",
-    "doctrine/orm": "^3.4",
-    "dompdf/dompdf": "^3.1",
-    "endroid/qr-code": "^6.0",
-    "league/flysystem": "^3.30",
-    "league/flysystem-local": "^3.30",
-    "phpmailer/phpmailer": "^6.12",
-    "phpoffice/phpspreadsheet": "^2.4",
-    "spomky-labs/otphp": "^11.5",
-    "symfony/console": "^7.4",
-    "symfony/dotenv": "^7.4",
-    "symfony/flex": "^2.6",
-    "symfony/framework-bundle": "^7.4",
-    "symfony/http-foundation": "^7.4",
-    "symfony/http-kernel": "^7.4",
-    "symfony/rate-limiter": "^7.4",
-    "symfony/routing": "^7.4",
-    "symfony/runtime": "^7.4",
-    "symfony/security-bundle": "^7.4",
-    "symfony/serializer": "^7.4",
-    "symfony/uid": "^7.4",
-    "symfony/validator": "^7.4",
-    "symfony/yaml": "^7.4"
-  },
-  "require-dev": {
-    "friendsofphp/php-cs-fixer": "^3.75",
-    "phpstan/phpstan": "^2.1",
-    "phpstan/phpstan-doctrine": "^2.0",
-    "phpunit/phpunit": "^11.5",
-    "symfony/browser-kit": "^7.4",
-    "symfony/css-selector": "^7.4",
-    "symfony/http-client": "^8.1",
-    "symfony/maker-bundle": "^1.62",
-    "symfony/phpunit-bridge": "^7.4",
-    "testcontainers/testcontainers": "^1.0.10"
-  },
-  "autoload": {
-    "psr-4": {
-      "App\\": "src/"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "App\\Tests\\": "tests/"
-    }
-  },
-  "scripts": {
-    "test": "php bin/phpunit",
-    "analyse": "php vendor/bin/phpstan analyse --memory-limit=1G",
-    "schema:check": "bash bin/check-schema-sync",
-    "style:check": "php vendor/bin/php-cs-fixer fix --dry-run --diff",
-    "style:fix": "php vendor/bin/php-cs-fixer fix",
-    "security": "composer audit --locked",
-    "quality": [
-      "@style:check",
-      "@analyse",
-      "@test",
-      "@security",
-      "@schema:check"
-    ],
-    "auto-scripts": {
-      "cache:clear": "symfony-cmd",
-      "assets:install %PUBLIC_DIR%": "symfony-cmd"
-    },
-    "integration:inside": "php vendor/bin/phpunit -c phpunit.integration.xml --testdox",
-    "test:environment": "bash bin/check-test-environment",
-    "test:integration": "bash bin/test-integration"
-  },
-  "config": {
-    "sort-packages": true,
-    "allow-plugins": {
-      "php-http/discovery": true,
-      "symfony/flex": true,
-      "symfony/runtime": true
-    }
-  }
+    "name":  "prica/gestion-ambiental-saas",
+    "description":  "SaaS multiinstitucional de gestion ambiental y evidencias",
+    "type":  "project",
+    "license":  "proprietary",
+    "require":  {
+                    "php":  "^8.3 || ^8.4",
+                    "ext-ctype":  "*",
+                    "ext-iconv":  "*",
+                    "ext-json":  "*",
+                    "ext-mbstring":  "*",
+                    "ext-pdo":  "*",
+                    "ext-pdo_mysql":  "*",
+                    "ext-zip":  "*",
+                    "doctrine/dbal":  "^4.3",
+                    "doctrine/doctrine-bundle":  "^2.13",
+                    "doctrine/doctrine-migrations-bundle":  "^3.4",
+                    "doctrine/orm":  "^3.4",
+                    "dompdf/dompdf":  "^3.1",
+                    "endroid/qr-code":  "^6.0",
+                    "league/flysystem":  "^3.30",
+                    "league/flysystem-local":  "^3.30",
+                    "phpmailer/phpmailer":  "^6.12 || ^7.0",
+                    "phpoffice/phpspreadsheet":  "^2.4",
+                    "spomky-labs/otphp":  "^11.5",
+                    "symfony/console":  "^7.4",
+                    "symfony/dotenv":  "^7.4",
+                    "symfony/flex":  "^2.6",
+                    "symfony/framework-bundle":  "^7.4",
+                    "symfony/http-foundation":  "^7.4",
+                    "symfony/http-kernel":  "^7.4",
+                    "symfony/rate-limiter":  "^7.4",
+                    "symfony/routing":  "^7.4",
+                    "symfony/runtime":  "^7.4",
+                    "symfony/security-bundle":  "^7.4",
+                    "symfony/serializer":  "^7.4",
+                    "symfony/uid":  "^7.4",
+                    "symfony/validator":  "^7.4",
+                    "symfony/yaml":  "^7.4",
+                    "ext-fileinfo":  "*"
+                },
+    "require-dev":  {
+                        "friendsofphp/php-cs-fixer":  "^3.75",
+                        "phpstan/phpstan":  "^2.1",
+                        "phpstan/phpstan-doctrine":  "^2.0",
+                        "phpunit/phpunit":  "^11.5",
+                        "symfony/browser-kit":  "^7.4",
+                        "symfony/css-selector":  "^7.4",
+                        "symfony/http-client":  "^7.4",
+                        "symfony/maker-bundle":  "^1.62",
+                        "symfony/phpunit-bridge":  "^7.4",
+                        "testcontainers/testcontainers":  "^1.0.10"
+                    },
+    "autoload":  {
+                     "psr-4":  {
+                                   "App\\":  "src/"
+                               }
+                 },
+    "autoload-dev":  {
+                         "psr-4":  {
+                                       "App\\Tests\\":  "tests/"
+                                   }
+                     },
+    "scripts":  {
+                    "test":  "php bin/phpunit",
+                    "analyse":  "php vendor/bin/phpstan analyse --memory-limit=1G",
+                    "schema:check":  "bash bin/check-schema-sync",
+                    "style:check":  "php vendor/bin/php-cs-fixer fix --dry-run --diff",
+                    "style:fix":  "php vendor/bin/php-cs-fixer fix",
+                    "security":  "composer audit --locked",
+                    "quality":  [
+                                    "@style:check",
+                                    "@analyse",
+                                    "@test",
+                                    "@security",
+                                    "@schema:check"
+                                ],
+                    "auto-scripts":  {
+                                         "cache:clear":  "symfony-cmd",
+                                         "assets:install %PUBLIC_DIR%":  "symfony-cmd"
+                                     },
+                    "integration:inside":  "php vendor/bin/phpunit -c phpunit.integration.xml --testdox",
+                    "test:environment":  "bash bin/check-test-environment",
+                    "test:integration":  "bash bin/test-integration"
+                },
+    "config":  {
+                   "sort-packages":  true,
+                   "allow-plugins":  {
+                                         "php-http/discovery":  true,
+                                         "symfony/flex":  true,
+                                         "symfony/runtime":  true
+                                     }
+               },
+    "conflict":  {
+                     "symfony/clock":  "\u003e=8.0",
+                     "symfony/config":  "\u003e=8.0",
+                     "symfony/dependency-injection":  "\u003e=8.0",
+                     "symfony/doctrine-bridge":  "\u003e=8.0",
+                     "symfony/dom-crawler":  "\u003e=8.0",
+                     "symfony/error-handler":  "\u003e=8.0",
+                     "symfony/event-dispatcher":  "\u003e=8.0",
+                     "symfony/filesystem":  "\u003e=8.0",
+                     "symfony/finder":  "\u003e=8.0",
+                     "symfony/http-client":  "\u003e=8.0",
+                     "symfony/options-resolver":  "\u003e=8.0",
+                     "symfony/password-hasher":  "\u003e=8.0",
+                     "symfony/process":  "\u003e=8.0",
+                     "symfony/property-access":  "\u003e=8.0",
+                     "symfony/property-info":  "\u003e=8.0",
+                     "symfony/security-core":  "\u003e=8.0",
+                     "symfony/security-csrf":  "\u003e=8.0",
+                     "symfony/security-http":  "\u003e=8.0",
+                     "symfony/stopwatch":  "\u003e=8.0",
+                     "symfony/string":  "\u003e=8.0",
+                     "symfony/type-info":  "\u003e=8.0",
+                     "symfony/var-dumper":  "\u003e=8.0",
+                     "symfony/var-exporter":  "\u003e=8.0"
+                 }
 }

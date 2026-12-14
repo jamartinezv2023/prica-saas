@@ -217,8 +217,6 @@ final class MigrationsFromZeroTest extends TestCase
             PDO::FETCH_COLUMN
         );
 
-        self::assertIsArray($rows);
-
         $tables = array_values(
             array_filter(
                 $rows,
