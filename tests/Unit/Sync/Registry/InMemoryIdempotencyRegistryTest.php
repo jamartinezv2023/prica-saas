@@ -79,4 +79,41 @@ final class InMemoryIdempotencyRegistryTest extends TestCase
             'different'
         );
     }
+
+    public function testUnknownOperationHasNoFingerprint(): void
+    {
+        $registry = new InMemoryIdempotencyRegistry();
+
+        self::assertNull($registry->fingerprintFor(Uuid::v7()));
+        self::assertSame(0, $registry->count());
+    }
+
+    public function testBlankFingerprintDoesNotRegisterOperation(): void
+    {
+        $registry = new InMemoryIdempotencyRegistry();
+        $operationId = Uuid::v7();
+
+        try {
+            $registry->register($operationId, '   ');
+            self::fail('Blank fingerprint accepted.');
+        } catch (\InvalidArgumentException) {
+            self::assertNull($registry->fingerprintFor($operationId));
+            self::assertSame(0, $registry->count());
+        }
+    }
+
+    public function testConflictPreservesOriginalFingerprint(): void
+    {
+        $registry = new InMemoryIdempotencyRegistry();
+        $operationId = Uuid::v7();
+        $registry->register($operationId, 'original');
+
+        try {
+            $registry->register($operationId, 'conflict');
+            self::fail('Conflicting fingerprint accepted.');
+        } catch (\LogicException) {
+            self::assertSame('original', $registry->fingerprintFor($operationId));
+            self::assertSame(1, $registry->count());
+        }
+    }
 }
