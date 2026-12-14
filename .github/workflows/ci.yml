@@ -132,8 +132,8 @@ jobs:
 
   sonarcloud:
     name: Analisis SonarCloud
-    needs: quality
-    if: ${{ needs.quality.result == 'success' }}
+    needs: [quality, integration]
+    if: ${{ needs.quality.result == 'success' && needs.integration.result == 'success' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -163,8 +163,28 @@ jobs:
           args: >-
             -Dsonar.host.url=https://sonarcloud.io
 
+      - name: Export global Sonar metrics for branch analyses
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_BRANCH: ${{ github.ref_name }}
+        run: |
+          mkdir -p var/sonar-evidence
+          curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer $SONAR_TOKEN" --get https://sonarcloud.io/api/measures/component --data-urlencode "component=jamartinezv2023_prica-saas" --data-urlencode "branch=$SONAR_BRANCH" --data-urlencode "metricKeys=coverage,line_coverage,branch_coverage,duplicated_lines_density,sqale_index,complexity,ncloc,violations,vulnerabilities,security_rating" > var/sonar-evidence/measures.json
+          curl --fail --silent --show-error -H "Authorization: Bearer $SONAR_TOKEN" --get https://sonarcloud.io/api/qualitygates/project_status --data-urlencode "projectKey=jamartinezv2023_prica-saas" --data-urlencode "branch=$SONAR_BRANCH" > var/sonar-evidence/gate.json
+          python3 -c 'import json,os; json.dump({"sha":os.environ["GITHUB_SHA"],"branch":os.environ["SONAR_BRANCH"]},open("var/sonar-evidence/context.json","w"))'
+
+      - name: Publish global evidence
+        if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prica-sonar-global-evidence
+          path: var/sonar-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
   container:
-    needs: quality
+    needs: [quality, integration]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
