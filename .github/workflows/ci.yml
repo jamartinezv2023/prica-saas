@@ -58,6 +58,11 @@ jobs:
           mkdir -p var/coverage var/test-results
           php bin/phpunit --coverage-clover var/coverage/clover.xml --log-junit var/test-results/junit.xml
 
+      - name: Cobertura exclusivamente unitaria
+        run: |
+          php bin/phpunit --testsuite Unit --coverage-clover var/coverage/unit-clover.xml --log-junit var/test-results/unit-junit.xml
+          php -r '$x = simplexml_load_file("var/coverage/unit-clover.xml"); $m = $x->project->metrics; $total = (int) $m["statements"]; $covered = (int) $m["coveredstatements"]; if ($total <= 0) { exit(1); } printf("Unit statement coverage: %.2f%%\n", 100 * $covered / $total); exit(2 * $covered >= $total ? 0 : 1);'
+
       - name: Publicar evidencia de pruebas incluso ante fallos
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -66,6 +71,8 @@ jobs:
           path: |
             var/coverage/clover.xml
             var/test-results/junit.xml
+            var/coverage/unit-clover.xml
+            var/test-results/unit-junit.xml
           if-no-files-found: warn
           retention-days: 14
 
