@@ -248,7 +248,21 @@ try {
     $gates['EXPERIENCE_AND_PARTICIPANTS_PERSISTED']=true;
     b606Require($row['description']===$base['content'] && $details['_content_format']==='prica-rich-v1','RICH_SOURCE_PERSISTENCE');
     b606Require(str_contains(b606Html($browser),'<strong>Synthetic school experience</strong>') && str_contains(b606Html($browser),'&lt;img src=x onerror=alert(1)&gt;') && !str_contains(b606Html($browser),'<img src=x onerror=alert(1)>'),'RICH_SAFE_RENDER');
-    b606Require($browser->getCrawler()->filter('[data-exp-format="bold"]')->count()>2 && $browser->getCrawler()->filter('[data-exp-drop] input[type="file"]')->count()===1,'EDITOR_OR_SELECTOR_MISSING');
+    // KernelBrowser does not execute JavaScript. The unified rich editor creates its
+    // toolbar from opted-in textareas on load; do not assert obsolete server buttons.
+    $crawler = $browser->getCrawler();
+    $entry = $crawler->filter('form#module-entry');
+    foreach (['content', 'context', 'objective', 'strategy', 'goal'] as $field) {
+        b606Require($entry->filter('textarea[data-prica-rich][name="'.$field.'"]')->count() === 1, 'RICH_FIELD_MISSING|'.$field);
+    }
+    b606Require($entry->filter('textarea[data-prica-rich]')->count() > 2, 'RICH_FIELDS_MISSING');
+    b606Require($crawler->filter('script[src$="/scripts/prica-circuit-r2.js"][defer]')->count() === 1, 'RICH_SCRIPT_MISSING');
+    // Scope to the newly persisted record; other editable records may expose their
+    // own valid attachment inputs on the same history page.
+    $upload = $crawler->filter('article#record-'.$record.' form[data-exp-upload][method="post"][enctype="multipart/form-data"]');
+    b606Require($upload->count() === 1 && $upload->filter('[data-exp-drop] input[type="file"][name="support"][required]')->count() === 1, 'SUPPORT_SELECTOR_MISSING');
+    b606Require(b606Token($browser, 'article#record-'.$record.' form[data-exp-upload] input[name="record"]') === $record, 'SUPPORT_FORM_RECORD_MISMATCH');
+    b606Require($crawler->filter('script[src$="/scripts/gid-experience.js"][defer]')->count() === 1, 'SUPPORT_SCRIPT_MISSING');
     $gates['RICH_TEXT_PERSISTENCE_AND_ESCAPE']=true;
 
     $browser->request('GET',$page.'&edit='.$record);

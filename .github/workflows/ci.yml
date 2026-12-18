@@ -66,6 +66,15 @@ jobs:
           php bin/phpunit --testsuite Unit --coverage-clover var/coverage/unit-clover.xml --log-junit var/test-results/unit-junit.xml
           php -r '$x = simplexml_load_file("var/coverage/unit-clover.xml"); $m = $x->project->metrics; $total = (int) $m["statements"]; $covered = (int) $m["coveredstatements"]; if ($total <= 0) { exit(1); } printf("Unit statement coverage: %.2f%%\n", 100 * $covered / $total); exit(2 * $covered >= $total ? 0 : 1);'
 
+      - name: Contrato del editor y adjuntos en Chrome real
+        if: ${{ !cancelled() }}
+        run: |
+          node tests/Browser/circuit-rich-preview.mjs
+          PRICA_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$PRICA_CHROME"
+          export PRICA_CHROME
+          node tests/Browser/experience-editor-chrome.mjs
+
       - name: Publicar evidencia de pruebas incluso ante fallos
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -162,8 +171,32 @@ jobs:
           args: >-
             -Dsonar.host.url=https://sonarcloud.io
 
+      - name: Exportar Quality Gate exacto de este análisis
+        if: ${{ always() && !cancelled() }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          mkdir -p var/sonar-analysis
+          test -f .scannerwork/report-task.txt
+          cp .scannerwork/report-task.txt var/sonar-analysis/report-task.txt
+          task_id="$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt)"
+          test -n "$task_id"
+          curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer $SONAR_TOKEN" --get https://sonarcloud.io/api/ce/task --data-urlencode "id=$task_id" > var/sonar-analysis/task.json
+          analysis_id="$(python3 -c 'import json; t=json.load(open("var/sonar-analysis/task.json"))["task"]; assert t["status"]=="SUCCESS"; print(t["analysisId"])')"
+          curl --fail --silent --show-error -H "Authorization: Bearer $SONAR_TOKEN" --get https://sonarcloud.io/api/qualitygates/project_status --data-urlencode "analysisId=$analysis_id" > var/sonar-analysis/gate.json
+          python3 -c 'import json,os; json.dump({"sha":os.environ["GITHUB_SHA"],"event":os.environ["GITHUB_EVENT_NAME"],"ref":os.environ["GITHUB_REF"]},open("var/sonar-analysis/context.json","w")); print(json.load(open("var/sonar-analysis/gate.json"))["projectStatus"])'
+
+      - name: Publicar evidencia Sonar de la revisión
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prica-sonar-analysis-evidence
+          path: var/sonar-analysis/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Export global Sonar metrics for branch analyses
-        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_BRANCH: ${{ github.ref_name }}
