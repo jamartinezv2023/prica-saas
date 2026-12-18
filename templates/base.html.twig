@@ -1,0 +1,674 @@
+{% set prica_identity = prica_institution_identity(app.user) %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="icon" href="{{ asset(prica_identity.favicon) }}">
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <title>
+        {% block title %}PRICA | Plataforma de Recursos Institucionales y Consultas Avanzadas{% endblock %}
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ asset('vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}"
+    >
+
+    {#
+        Legacy page-level styles remain temporarily loaded
+        during the progressive Bootstrap migration.
+    #}
+    <link
+        rel="stylesheet"
+        href="{{ asset('styles/prica.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ asset('styles/prica-design-system.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ asset('styles/prica-app-shell.css') }}"
+    >
+
+    <link rel="stylesheet" href="{{ asset('styles/prica-circuit-r2.css') }}">
+    {% block stylesheets %}{% endblock %}
+</head>
+
+{% set current_route = app.request.attributes.get('_route')|default('') %}
+
+<body class="{{ app.user ? 'prica-authenticated' : 'prica-public' }}" style="--institution-primary:{{ prica_identity.primary }};--institution-secondary:{{ prica_identity.secondary }};--institution-accent:{{ prica_identity.accent }};">
+
+    <a
+        class="prica-shell-skip-link"
+        href="#main-content"
+    >
+        Saltar al contenido principal
+    </a>
+
+    {% if app.user %}
+
+        {# ===================================================
+           AUTHENTICATED TOPBAR
+           =================================================== #}
+
+        <header class="prica-topbar">
+
+            <div class="prica-topbar__inner">
+
+                <button
+                    class="btn prica-mobile-menu d-lg-none"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#primary-sidebar"
+                    aria-controls="primary-sidebar"
+                    aria-label="Abrir menú principal"
+                >
+                    <i
+                        class="bi bi-list"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span class="visually-hidden">
+                        Abrir menú
+                    </span>
+                </button>
+
+                <a
+                    class="prica-brand"
+                    href="{{ path('app_home') }}"
+                    aria-label="PRICA, Plataforma de Recursos Institucionales y Consultas Avanzadas, inicio"
+                >
+                    <span
+                        class="prica-brand__mark"
+                        aria-hidden="true"
+                    >
+                        <img src="{{ asset('brand/prica-symbol.svg') }}" alt="" width="40" height="40" decoding="async">
+                    </span>
+
+                    <span class="prica-brand__copy">
+                        <strong>PRICA</strong>
+                        <small>Plataforma de Recursos Institucionales y Consultas Avanzadas</small>
+                    </span>
+                </a>
+
+                <div class="prica-topbar__context d-none d-md-flex">
+                    {% if prica_identity.logo %}<img class="prica-institution-logo" src="{{ asset(prica_identity.logo) }}" alt="" width="42" height="42">{% endif %}
+                    <span class="prica-topbar__context-label" title="{{ prica_identity.name }}">{{ prica_identity.short|default('Plataforma institucional') }}</span>
+                </div>
+
+                <div class="prica-topbar__actions">
+
+                    <a
+                        class="btn prica-topbar__icon-button"
+                        href="{{ path('app_home') }}"
+                        aria-label="Ir al inicio"
+                        title="Inicio"
+                    >
+                        <i
+                            class="bi bi-house"
+                            aria-hidden="true"
+                        ></i>
+                    </a>
+
+                    <div class="dropdown">
+
+                        <button
+                            class="btn prica-user-button dropdown-toggle"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                        >
+                            <span
+                                class="prica-user-button__avatar"
+                                aria-hidden="true"
+                            >
+                                <i class="bi bi-person"></i>
+                            </span>
+
+                            {% set prica_current_person = app.user.person %}
+                            {% set prica_current_name = prica_current_person ? prica_current_person.fullName : app.user.userIdentifier %}
+                            <span class="d-none d-sm-inline text-truncate" style="max-width: 15rem;" title="{{ prica_current_name|e('html_attr') }}">
+                                {{ prica_current_name }}
+                            </span>
+                        </button>
+
+                        <ul
+                            class="dropdown-menu dropdown-menu-end
+                                   prica-user-menu"
+                        >
+                            <li>
+                                <a
+                                    class="dropdown-item"
+                                    href="{{ path('app_dashboard') }}"
+                                >
+                                    <i
+                                        class="bi bi-speedometer2 me-2"
+                                        aria-hidden="true"
+                                    ></i>
+                                    Panel
+                                </a>
+                            </li>
+
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+
+                            <li class="prica-session-identity-r4e1">
+                                <a class="dropdown-item" href="{{ path('app_profile') }}">
+                                    <i class="bi bi-person-circle me-2" aria-hidden="true"></i>
+                                    Mi perfil
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ path('app_profile_password') }}">
+                                    <i class="bi bi-key me-2" aria-hidden="true"></i>
+                                    Cambiar contraseña
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a
+                                    class="dropdown-item text-danger"
+                                    href="{{ path('app_logout') }}"
+                                >
+                                    <i
+                                        class="bi bi-box-arrow-right me-2"
+                                        aria-hidden="true"
+                                    ></i>
+                                    Cerrar sesión
+                                </a>
+                            </li>
+                        </ul>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </header>
+
+        {# ===================================================
+           AUTHENTICATED WORKSPACE
+           =================================================== #}
+
+        <div class="prica-workspace">
+
+            <aside
+                id="primary-sidebar"
+                class="offcanvas-lg offcanvas-start prica-sidebar"
+                tabindex="-1"
+                aria-label="Menú principal"
+            >
+
+                <div class="offcanvas-header prica-sidebar__mobile-header">
+
+                    <div>
+                        <strong>PRICA</strong>
+                        <small class="d-block">
+                            Menú principal
+                        </small>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="offcanvas"
+                        data-bs-target="#primary-sidebar"
+                        aria-label="Cerrar menú"
+                    ></button>
+
+                </div>
+
+                <div class="offcanvas-body prica-sidebar__body">
+
+                    <nav
+                        class="prica-navigation"
+                        aria-label="Módulos de PRICA"
+                    >
+
+                        <div class="prica-navigation__section">
+
+                            <a
+                                class="prica-nav-link
+                                    {{ current_route == 'app_dashboard'
+                                        ? 'is-active'
+                                        : '' }}"
+                                href="{{ path('app_dashboard') }}"
+                                {% if current_route == 'app_dashboard' %}
+                                    aria-current="page"
+                                {% endif %}
+                            >
+                                <span class="prica-nav-link__icon">
+                                    <i
+                                        class="bi bi-grid-1x2"
+                                        aria-hidden="true"
+                                    ></i>
+                                </span>
+
+                                <span>Panel</span>
+                            </a>
+
+                        </div>
+
+                        <div class="prica-navigation__section">
+
+                            <div class="prica-navigation__heading">
+                                Institución
+                            </div>
+
+                            <a
+                                class="prica-nav-link
+                                    {{ current_route == 'app_institution'
+                                        ? 'is-active'
+                                        : '' }}"
+                                href="{{ path('app_institution') }}"
+                                {% if current_route == 'app_institution' %}
+                                    aria-current="page"
+                                {% endif %}
+                            >
+                                <span class="prica-nav-link__icon">
+                                    <i
+                                        class="bi bi-building"
+                                        aria-hidden="true"
+                                    ></i>
+                                </span>
+
+                                <span>Institución</span>
+                            </a>
+
+                            <a
+                                class="prica-nav-link
+                                    {{ current_route == 'app_campus'
+                                        ? 'is-active'
+                                        : '' }}"
+                                href="{{ path('app_campus') }}"
+                                {% if current_route == 'app_campus' %}
+                                    aria-current="page"
+                                {% endif %}
+                            >
+                                <span class="prica-nav-link__icon">
+                                    <i
+                                        class="bi bi-geo-alt"
+                                        aria-hidden="true"
+                                    ></i>
+                                </span>
+
+                                <span>Sede</span>
+                            </a>
+
+                        </div>
+
+                        <div class="prica-navigation__section">
+
+                            <div class="prica-navigation__heading">
+                                Académico
+                            </div>
+
+                            <a
+                                class="prica-nav-link
+                                    {{ current_route == 'app_academic'
+                                        ? 'is-active'
+                                        : '' }}"
+                                href="{{ path('app_academic') }}"
+                                {% if current_route == 'app_academic' %}
+                                    aria-current="page"
+                                {% endif %}
+                            >
+                                <span class="prica-nav-link__icon">
+                                    <i
+                                        class="bi bi-calendar3"
+                                        aria-hidden="true"
+                                    ></i>
+                                </span>
+
+                                <span>Año y períodos</span>
+                            </a>
+<a class="prica-nav-link {{ current_route starts with 'app_academic_grade' ? 'is-active' : '' }}" href="{{ path('app_academic_grades') }}">
+<span class="prica-nav-link__icon"><i class="bi bi-mortarboard" aria-hidden="true"></i></span><span>Grados</span></a>
+<a class="prica-nav-link {{ current_route starts with 'app_school_shift' ? 'is-active' : '' }}" href="{{ path('app_school_shifts') }}">
+<span class="prica-nav-link__icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span>Jornadas</span></a>
+
+                            <a
+                                class="prica-nav-link
+                                    {{ current_route == 'app_subject_areas'
+                                        ? 'is-active'
+                                        : '' }}"
+                                href="{{ path('app_subject_areas') }}"
+                                {% if current_route == 'app_subject_areas' %}
+                                    aria-current="page"
+                                {% endif %}
+                            >
+                                <span class="prica-nav-link__icon">
+                                    <i
+                                        class="bi bi-journal-text"
+                                        aria-hidden="true"
+                                    ></i>
+                                </span>
+
+                                <span>Áreas</span>
+                            </a>
+<a
+    class="prica-nav-link
+        {{ current_route starts with 'app_subject'
+            and not (current_route starts with 'app_subject_area')
+                ? 'is-active'
+                : '' }}"
+    href="{{ path('app_subjects') }}"
+    {% if current_route starts with 'app_subject'
+        and not (current_route starts with 'app_subject_area') %}
+        aria-current="page"
+    {% endif %}
+>
+    <span class="prica-nav-link__icon">
+        <i class="bi bi-journal-text" aria-hidden="true"></i>
+    </span>
+    <span>Asignaturas</span>
+</a>
+
+                            <a
+                                class="prica-nav-link
+                                    {{ current_route starts with 'app_academic_group'
+                                        ? 'is-active'
+                                        : '' }}"
+                                href="{{ path('app_academic_groups') }}"
+                                {% if current_route starts with 'app_academic_group' %}
+                                    aria-current="page"
+                                {% endif %}
+                            >
+                                <span class="prica-nav-link__icon">
+                                    <i
+                                        class="bi bi-people-fill"
+                                        aria-hidden="true"
+                                    ></i>
+                                </span>
+
+                                <span>Grupos y matrícula</span>
+                            </a>
+
+
+
+                        </div>
+
+                        <div
+                            class="prica-navigation__section"
+                            aria-labelledby="prica-coming-soon"
+                        >
+
+                            <div
+                                id="prica-coming-soon"
+                                class="prica-navigation__heading"
+                            >
+                                Seguimiento integral
+                            </div>
+
+                            <a
+                                href="{{ path('app_evidences') }}"
+                                class="prica-nav-link{% if app.request.attributes.get('_route') starts with 'app_evidence' %} is-active{% endif %}"
+                                {% if app.request.attributes.get('_route') starts with 'app_evidence' %}
+                                    aria-current="page"
+                                {% endif %}
+                            >
+                                <span class="prica-nav-link__icon">
+                                    <i
+                                        class="bi bi-folder-check"
+                                        aria-hidden="true"
+                                    ></i>
+                                </span>
+
+                                <span>Evidencias</span>
+                            </a>
+
+{% if is_granted('ROLE_ADMIN') %}<a class="prica-nav-link" href="{{ path('app_iam_users') }}"><span class="prica-nav-link__icon"><i class="bi bi-people" aria-hidden="true"></i></span><span>Usuarios y permisos</span></a>{% endif %}
+{% if is_granted('ROLE_PEDAGOGICAL_HISTORY_READER') %}
+                            <a href="{{ path('app_inclusion_piar') }}" class="prica-nav-link{% if app.request.attributes.get('_route') starts with 'app_inclusion' %} is-active{% endif %}"{% if app.request.attributes.get('_route') starts with 'app_inclusion' %} aria-current="page"{% endif %}><span class="prica-nav-link__icon"><i class="bi bi-universal-access" aria-hidden="true"></i></span><span>Inclusión / PIAR</span></a>
+
+                            <a class="prica-nav-link" href="{{ path('app_pedagogical_history') }}">
+                                <span class="prica-nav-link__icon">
+                                    <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+                                </span>
+                                <span>Historia pedagógica</span>
+                            </a>
+{% endif %}
+
+                            <a
+    class="prica-nav-link{% if app.request.attributes.get('_route') starts with 'app_environmental_management' %} is-active{% endif %}"
+    href="{{ path('app_environmental_management_index') }}"
+    {% if app.request.attributes.get('_route') starts with 'app_environmental_management' %}
+        aria-current="page"
+    {% endif %}
+>
+    <span class="prica-nav-link__icon">
+        <i class="bi bi-tree" aria-hidden="true"></i>
+    </span>
+    <span>Gestión ambiental</span>
+</a>
+
+                        </div>
+                        <div class="prica-navigation__section">
+                            <div class="prica-navigation__heading">
+                                Comunidad educativa
+                            </div>
+
+                            <a class="prica-nav-link {{ current_route starts with 'app_student' ? 'is-active' : '' }}"
+                               href="{{ path('app_students') }}"
+                               {% if current_route starts with 'app_student' %}aria-current="page"{% endif %}>
+                                <span class="prica-nav-link__icon">
+                                    <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                                </span>
+                                <span>Estudiantes</span>
+                            </a>
+
+                            <a class="prica-nav-link {{ current_route starts with 'app_enrollment' ? 'is-active' : '' }}"
+                               href="{{ path('app_enrollments') }}"
+                               {% if current_route starts with 'app_enrollment' %}aria-current="page"{% endif %}>
+                                <span class="prica-nav-link__icon">
+                                    <i class="bi bi-person-check" aria-hidden="true"></i>
+                                </span>
+                                <span>Matrículas</span>
+                            </a>
+
+                            <a class="prica-nav-link {{ current_route starts with 'app_teaching_assignment' ? 'is-active' : '' }}"
+                               href="{{ path('app_teaching_assignments') }}"
+                               {% if current_route starts with 'app_teaching_assignment' %}aria-current="page"{% endif %}>
+                                <span class="prica-nav-link__icon">
+                                    <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                                </span>
+                                <span>Asignaciones docentes</span>
+                            </a>
+                        </div>
+
+
+                    </nav>
+
+                    <div class="prica-sidebar__footer">
+
+                        <div class="prica-sidebar__footer-icon">
+                            <i
+                                class="bi bi-shield-check"
+                                aria-hidden="true"
+                            ></i>
+                        </div>
+
+                        <div>
+                            <strong>PRICA</strong>
+                            <small>
+                                Entorno educativo seguro
+                            </small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </aside>
+
+            <div class="prica-main-column">
+
+                <main
+                    id="main-content"
+                    class="prica-main-content"
+                    tabindex="-1"
+                >
+
+                    {% for message in app.flashes('success') %}
+                        <div
+                            class="alert alert-success
+                                   alert-dismissible fade show"
+                            role="status"
+                        >
+                            <i
+                                class="bi bi-check-circle me-2"
+                                aria-hidden="true"
+                            ></i>
+
+                            {{ message }}
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Cerrar"
+                            ></button>
+                        </div>
+                    {% endfor %}
+
+                    {% for message in app.flashes('error') %}
+                        <div
+                            class="alert alert-danger
+                                   alert-dismissible fade show"
+                            role="alert"
+                        >
+                            <i
+                                class="bi bi-exclamation-triangle me-2"
+                                aria-hidden="true"
+                            ></i>
+
+                            {{ message }}
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Cerrar"
+                            ></button>
+                        </div>
+                    {% endfor %}
+
+                    
+{% block body %}{% endblock %}
+
+                </main>
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        {# ===================================================
+           PUBLIC TOPBAR
+           =================================================== #}
+
+        <header class="prica-public-topbar">
+
+            <div class="prica-public-topbar__inner">
+
+                <a
+                    class="prica-brand"
+                    href="{{ path('app_home') }}"
+                    aria-label="PRICA, Plataforma de Recursos Institucionales y Consultas Avanzadas, inicio"
+                >
+                    <span
+                        class="prica-brand__mark"
+                        aria-hidden="true"
+                    >
+                        <img src="{{ asset('brand/prica-symbol.svg') }}" alt="" width="40" height="40" decoding="async">
+                    </span>
+
+                    <span class="prica-brand__copy">
+                        <strong>PRICA</strong>
+                        <small>Plataforma de Recursos Institucionales y Consultas Avanzadas</small>
+                    </span>
+                </a>
+
+                <nav
+                    class="prica-public-nav"
+                    aria-label="Navegación principal"
+                >
+                    <a
+                        class="prica-public-nav__link"
+                        href="{{ path('app_home') }}"
+                    >
+                        Inicio
+                    </a>
+
+                    <a
+                        class="btn btn-primary
+                               prica-login-button"
+                        href="{{ path('app_login') }}"
+                    >
+                        <i
+                            class="bi bi-box-arrow-in-right me-2"
+                            aria-hidden="true"
+                        ></i>
+
+                        Iniciar sesión
+                    </a>
+                </nav>
+
+            </div>
+
+        </header>
+
+        <main
+            id="main-content"
+            class="public-main"
+            tabindex="-1"
+        >
+
+            {% for message in app.flashes('success') %}
+                <div
+                    class="alert alert-success"
+                    role="status"
+                >
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {% for message in app.flashes('error') %}
+                <div
+                    class="alert alert-danger"
+                    role="alert"
+                >
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {{ block('body') }}
+
+        </main>
+
+    {% endif %}
+
+    <script
+        src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"
+    ></script>
+
+    <script defer src="{{ asset('scripts/prica-circuit-r2.js') }}"></script>
+    {% block javascripts %}{% endblock %}
+
+</body>
+</html>

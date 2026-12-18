@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}{% block title %}Editar área | PRICA{% endblock %}
+{% block body %}
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Panel</a></li>
+        <li class="breadcrumb-item"><a href="{{ path('app_academic') }}">Académico</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Editar área</li>
+    </ol>
+</nav><main class="container-fluid py-4 px-4 px-xl-5"><div class="row justify-content-center"><div class="col-xl-8"><h1 class="h2 mb-4">Editar área</h1>{% for m in app.flashes('error') %}<div class="alert alert-danger">{{ m }}</div>{% endfor %}<section class="card border-0 shadow-sm"><div class="card-body p-4"><form method="post" action="{{ path('app_subject_area_update',{id:area.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('subject_area_update_' ~ area.id) }}"><div class="row g-3"><div class="col-md-4"><label class="form-label">Código</label><input class="form-control" name="code" value="{{ area.code }}" required></div><div class="col-md-8"><label class="form-label">Nombre</label><input class="form-control" name="name" value="{{ area.name }}" required></div><div class="col-12"><div class="form-check form-switch"><input class="form-check-input" name="active" value="1" type="checkbox" {% if area.active %}checked{% endif %}><label class="form-check-label">Activa</label></div></div></div><div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Guardar</button><a class="btn btn-outline-secondary" href="{{ path('app_subject_areas') }}">Cancelar</a></div></form></div></section></div></div></main>{% endblock %}

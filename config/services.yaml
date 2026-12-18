@@ -7,6 +7,35 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    app.evidence_support.storage_root: '%kernel.project_dir%/var/storage/evidence'
+    app.evidence_support.max_file_bytes: 20971520
+    app.evidence_support.max_aggregate_bytes: 83886080
+    app.evidence_support.allowed_mime_extensions:
+        application/pdf: ['pdf']
+        image/jpeg: ['jpg', 'jpeg']
+        image/png: ['png']
+        image/webp: ['webp']
+        text/plain: ['txt']
+        text/csv: ['csv']
+        application/msword: ['doc']
+        application/vnd.openxmlformats-officedocument.wordprocessingml.document: ['docx']
+        application/vnd.ms-excel: ['xls']
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: ['xlsx']
+        application/vnd.ms-powerpoint: ['ppt']
+        application/vnd.openxmlformats-officedocument.presentationml.presentation: ['pptx']
+        audio/mpeg: ['mp3']
+        audio/wav: ['wav']
+        audio/x-wav: ['wav']
+        audio/mp4: ['m4a']
+        video/mp4: ['mp4']
+        video/webm: ['webm']
+    app.evidence_support.previewable_mime_types:
+        - 'application/pdf'
+        - 'image/jpeg'
+        - 'image/png'
+        - 'image/webp'
+        - 'text/plain'
+
 
 services:
     # default configuration for services in *this* file
@@ -18,6 +47,7 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude: '../src/Inclusion/Infrastructure/Persistence/Doctrine/Entity/'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
@@ -28,3 +58,25 @@ services:
 
     App\Sync\Application\Port\SyncChangeFeed:
         alias: App\Sync\Infrastructure\Persistence\Doctrine\Repository\DoctrineSyncChangeFeed
+    App\Identity\Domain\Port\ApiAccessTokenRepository:
+        alias: App\Identity\Infrastructure\Persistence\Doctrine\Repository\DoctrineApiAccessTokenRepository
+
+
+    App\Evidence\Application\Service\EvidenceSupportStorage:
+        arguments:
+            $storageRoot: '%app.evidence_support.storage_root%'
+            $maxFileBytes: '%app.evidence_support.max_file_bytes%'
+            $maxAggregateBytes: '%app.evidence_support.max_aggregate_bytes%'
+            $allowedMimeExtensions: '%app.evidence_support.allowed_mime_extensions%'
+            $previewableMimeTypes: '%app.evidence_support.previewable_mime_types%'
+
+    App\Tracking\Domain\Port\TrackingRecordRepository:
+        alias: App\Tracking\Infrastructure\Persistence\Doctrine\Repository\DoctrineTrackingRecordRepository
+
+    # Sync persistent idempotency registry
+    App\Sync\Domain\Registry\IdempotencyRegistry:
+        alias: App\Sync\Infrastructure\Persistence\Doctrine\Registry\DoctrineIdempotencyRegistry
+
+    App\Security\Mfa\TotpSecretProtector:
+        factory: ['App\Security\Mfa\TotpSecretProtector', 'fromBase64Key']
+        arguments: ['%env(PRICA_MFA_KEY)%']

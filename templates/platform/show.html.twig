@@ -1,0 +1,99 @@
+{% extends 'platform/base.html.twig' %}
+{% block platform_body %}
+{% set tid = tenant.id.toRfc4122 %}
+<section class="prica-platform__hero">
+  <div>
+    <div class="prica-platform__eyebrow">Tenant &middot; {{ tenant.slug }}</div>
+    <h1 class="prica-platform__title">{{ tenant.name }}</h1>
+    <p class="prica-platform__subtitle">Estado {{ tenant.status }} &middot; Plan {{ tenant.planCode }} &middot; {{ institutions|length }} instituci&oacute;n(es) &middot; {{ users|length }} usuario(s).</p>
+  </div>
+  <a class="prica-btn prica-btn--secondary" href="{{ path('app_platform') }}">Volver a tenants</a>
+</section>
+
+<section class="prica-grid">
+  <article class="prica-card"><div class="prica-platform__eyebrow">Estado</div><div class="prica-metric">{{ tenant.status }}</div></article>
+  <article class="prica-card"><div class="prica-platform__eyebrow">Plan</div><div class="prica-metric">{{ tenant.planCode }}</div></article>
+  <article class="prica-card"><div class="prica-platform__eyebrow">Instituciones</div><div class="prica-metric">{{ institutions|length }}</div></article>
+  <article class="prica-card"><div class="prica-platform__eyebrow">Usuarios</div><div class="prica-metric">{{ users|length }}</div></article>
+</section>
+
+<section class="prica-card prica-section">
+<h2>Perfil y ciclo de vida</h2>
+<form method="post" action="{{ path('app_platform_tenant_profile',{id:tid}) }}">
+<input type="hidden" name="_token" value="{{ csrf_token('profile_' ~ tid) }}">
+<div class="prica-form-grid">
+<div class="prica-field"><label for="profile-name">Nombre</label><input id="profile-name" name="name" value="{{ tenant.name }}" required></div>
+<div class="prica-field"><label for="profile-plan">Plan</label><input id="profile-plan" name="plan_code" value="{{ tenant.planCode }}" required></div>
+</div>
+<button class="prica-btn" type="submit">Guardar perfil</button>
+</form>
+<div class="prica-actions prica-section" aria-label="Ciclo de vida del tenant">
+{% for state in ['ACTIVE','SUSPENDED','CANCELLED'] %}
+<form method="post" action="{{ path('app_platform_tenant_status',{id:tid}) }}">
+<input type="hidden" name="_token" value="{{ csrf_token('status_' ~ tid) }}">
+<input type="hidden" name="status" value="{{ state }}">
+<button class="prica-btn {% if state == 'CANCELLED' %}prica-btn--danger{% else %}prica-btn--secondary{% endif %}" type="submit">{{ state }}</button>
+</form>
+{% endfor %}
+</div>
+</section>
+
+<section class="prica-card prica-section">
+<h2>Identity Studio</h2>
+<p class="prica-muted">Tokens seguros de identidad visual. No se admite CSS arbitrario.</p>
+{% set primary = branding ? branding.primaryColor : '#15803D' %}
+{% set secondary = branding ? branding.secondaryColor : '#0F172A' %}
+{% set accent = branding ? branding.accentColor : '#2563EB' %}
+<div class="prica-preview" style="--p:{{ primary }};--s:{{ secondary }};--a:{{ accent }}">
+<strong>{{ branding and branding.institutionShortName ? branding.institutionShortName : tenant.name }}</strong>
+<p>Vista previa institucional accesible y acotada por tokens.</p>
+<span class="prica-preview__accent">Acci&oacute;n principal</span>
+</div>
+<form class="prica-section" method="post" action="{{ path('app_platform_tenant_branding',{id:tid}) }}">
+<input type="hidden" name="_token" value="{{ csrf_token('branding_' ~ tid) }}">
+<div class="prica-form-grid">
+<div class="prica-field"><label for="short-name">Nombre corto</label><input id="short-name" name="short_name" value="{{ branding ? branding.institutionShortName : '' }}"></div>
+<div class="prica-field"><label for="from-name">Remitente</label><input id="from-name" name="from_name" value="{{ branding ? branding.emailFromName : '' }}"></div>
+<div class="prica-field"><label for="logo">Ruta de logo</label><input id="logo" name="logo" value="{{ branding ? branding.logoPath : '' }}"></div>
+<div class="prica-field"><label for="favicon">Ruta de favicon</label><input id="favicon" name="favicon" value="{{ branding ? branding.faviconPath : '' }}"></div>
+<div class="prica-field"><label for="primary">Primario</label><input id="primary" name="primary" value="{{ primary }}" pattern="#[0-9A-Fa-f]{6}"></div>
+<div class="prica-field"><label for="secondary">Secundario</label><input id="secondary" name="secondary" value="{{ secondary }}" pattern="#[0-9A-Fa-f]{6}"></div>
+<div class="prica-field"><label for="accent">Acento</label><input id="accent" name="accent" value="{{ accent }}" pattern="#[0-9A-Fa-f]{6}"></div>
+</div>
+<button class="prica-btn" type="submit">Guardar identidad digital</button>
+</form>
+</section>
+
+<section class="prica-card prica-section">
+<h2>Instituciones</h2>
+<table class="prica-table"><thead><tr><th>Raz&oacute;n social</th><th>NIT</th><th>DANE</th><th>Municipio</th></tr></thead><tbody>
+{% for institution in institutions %}
+<tr><td>{{ institution.legalName }}</td><td>{{ institution.nit ?: '&mdash;' }}</td><td>{{ institution.daneCode ?: '&mdash;' }}</td><td>{{ institution.municipality ?: '&mdash;' }}</td></tr>
+{% else %}<tr><td colspan="4">Sin instituciones.</td></tr>{% endfor %}
+</tbody></table>
+<h3>Agregar instituci&oacute;n</h3>
+<form method="post" action="{{ path('app_platform_institution_new',{id:tid}) }}">
+<input type="hidden" name="_token" value="{{ csrf_token('institution_' ~ tid) }}">
+<div class="prica-form-grid">
+<div class="prica-field"><label for="legal-name">Raz&oacute;n social</label><input id="legal-name" name="legal_name" required></div>
+<div class="prica-field"><label for="nit">NIT</label><input id="nit" name="nit"></div>
+<div class="prica-field"><label for="dane">C&oacute;digo DANE</label><input id="dane" name="dane"></div>
+<div class="prica-field"><label for="inst-email">Correo</label><input id="inst-email" name="email" type="email"></div>
+<div class="prica-field"><label for="phone">Tel&eacute;fono</label><input id="phone" name="phone"></div>
+<div class="prica-field"><label for="address">Direcci&oacute;n</label><input id="address" name="address"></div>
+<div class="prica-field"><label for="municipality">Municipio</label><input id="municipality" name="municipality"></div>
+<div class="prica-field"><label for="department">Departamento</label><input id="department" name="department"></div>
+</div>
+<button class="prica-btn" type="submit">Agregar instituci&oacute;n</button>
+</form>
+</section>
+
+<section class="prica-card prica-section">
+<h2>Usuarios del tenant</h2>
+<p class="prica-muted">Inventario administrativo. Esta vista no presenta expedientes pedag&oacute;gicos ni datos PIAR.</p>
+<table class="prica-table"><thead><tr><th>Correo</th><th>Estado</th></tr></thead><tbody>
+{% for user in users %}<tr><td>{{ user.email }}</td><td>{{ user.status }}</td></tr>
+{% else %}<tr><td colspan="2">Sin usuarios.</td></tr>{% endfor %}
+</tbody></table>
+</section>
+{% endblock %}

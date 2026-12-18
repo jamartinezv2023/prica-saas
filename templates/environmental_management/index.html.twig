@@ -1,0 +1,487 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestión ambiental | PRICA{% endblock %}
+
+{% block body %}
+<main data-prica-circuit class="container-fluid py-4" id="main-content">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <p class="text-uppercase text-muted small mb-1">Seguimiento integral</p>
+            <h1 class="h2 mb-2">Gestión ambiental</h1>
+            <p class="text-muted mb-0">
+                Registre y consulte actuaciones ambientales con trazabilidad longitudinal,
+                contexto académico y evidencia asociada.
+            </p>
+        </div>
+        <span class="badge text-bg-success">Módulo habilitado</span>
+    </div>
+
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label }}" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="row g-4">
+        <div class="col-12 col-xl-8">
+            <section class="card shadow-sm" aria-labelledby="environmental-form-title">
+                <div class="card-body">
+                    <h2 class="h4" id="environmental-form-title">
+                        Nuevo registro ambiental
+                    </h2>
+
+                    {% if students is empty %}
+                        <div class="alert alert-info" role="status">
+                            No existen matrículas activas en sus asignaciones vigentes. El registro permanecerá deshabilitado.
+                        </div>
+                    {% endif %}
+
+                    <form method="post"
+                          id="environmental-create-form"
+                          data-academic-scope="{{ academic_scope|json_encode|e('html_attr') }}"
+                          data-evidence-scope="{{ evidence_scope|json_encode|e('html_attr') }}"
+                          action="{{ path('app_environmental_management_create') }}">
+                        <input type="hidden"
+                               name="_token"
+                               value="{{ csrf_token('environmental_management_create') }}">
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label"
+                                       for="environmental-group">
+                                    Grupo *
+                                </label>
+                                <select class="form-select"
+                                        id="environmental-group"
+                                        name="academic_group_id" required>
+                                    <option value="">Seleccione un grupo</option>
+                                    {% for group in academic_groups %}
+                                        <option value="{{ group.id }}" {% if submitted.academic_group_id|default('') == group.id.toRfc4122 %}selected{% endif %}>
+                                            {{ group.code }} - {{ group.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label"
+                                       for="environmental-subject">
+                                    Asignatura *
+                                </label>
+                                <select class="form-select"
+                                        id="environmental-subject"
+                                        name="subject_id" required>
+                                    <option value="">Seleccione una asignatura</option>
+                                    {% for subject in subjects %}
+                                        <option value="{{ subject.id }}" {% if submitted.subject_id|default('') == subject.id.toRfc4122 %}selected{% endif %}>
+                                            {{ subject.code }} - {{ subject.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"
+                                   for="environmental-student">
+                                Estudiante *
+                            </label>
+                            <select class="form-select"
+                                    id="environmental-student"
+                                    name="student_id"
+                                    required
+                                    {% if students is empty %}
+                                        disabled aria-disabled="true"
+                                    {% endif %}>
+                                <option value="">Seleccione un estudiante</option>
+                                {% for student in students %}
+                                    <option value="{{ student.id }}" {% if submitted.student_id|default('') == student.id.toRfc4122 %}selected{% endif %}>
+                                        {{ student.fullName }} -
+                                        {{ student.institutionalCode }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3 mt-3">
+                            <label class="form-label"
+                                   for="environmental-evidence">
+                                Evidencia existente
+                            </label>
+                            <select class="form-select"
+                                    id="environmental-evidence"
+                                    name="evidence_id">
+                                <option value="">Sin evidencia asociada</option>
+                                {% for evidence in evidences %}
+                                    <option value="{{ evidence.id }}" {% if submitted.evidence_id|default('') == evidence.id.toRfc4122 %}selected{% endif %}>
+                                        {{ evidence.title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"
+                                   for="environmental-title">
+                                Título *
+                            </label>
+                            <input class="form-control"
+                                   id="environmental-title"
+                                   name="title"
+                                   maxlength="180" value="{{ submitted.title|default('') }}"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"
+                                   for="environmental-content">
+                                Descripción *
+                            </label>
+                            <textarea data-prica-rich class="form-control"
+                                      id="environmental-content"
+                                      name="content"
+                                      rows="6"
+                                      required
+                                      aria-describedby="environmental-content-help">{{ submitted.content|default('') }}</textarea>
+                            <div class="form-text"
+                                 id="environmental-content-help">
+                                Describa la actuación, actividad, hallazgo o
+                                seguimiento ambiental.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"
+                                   for="environmental-date">
+                                Fecha del registro *
+                            </label>
+                            <input class="form-control"
+                                   type="date"
+                                   id="environmental-date"
+                                   name="occurred_at" value="{{ submitted.occurred_at|default(today) }}" max="{{ today }}"
+                                   required>
+                        </div>
+
+                        <button class="btn btn-primary"
+                                type="submit"
+                                {% if students is empty %}
+                                    disabled aria-disabled="true"
+                                {% endif %}>
+                            Registrar gestión ambiental
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <aside class="card shadow-sm"
+                   aria-labelledby="environmental-contract-title">
+                <div class="card-body">
+                    <h2 class="h5"
+                        id="environmental-contract-title">
+                        Trazabilidad
+                    </h2>
+                    <dl class="mb-0">
+                        <dt>Categoría</dt>
+                        <dd><code>{{ tracking_category }}</code></dd>
+                        <dt>Estudiante</dt>
+                        <dd>Matrícula activa en el grupo del docente.</dd>
+                        <dt>Grupo y asignatura</dt>
+                        <dd>Obligatorios; deben corresponder a una asignación docente vigente.</dd>
+                        <dt>Evidencia</dt>
+                        <dd>Opcional; solo evidencias compatibles con el grupo, asignatura y estudiante.</dd>
+                    </dl>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <section class="card shadow-sm mt-4"
+             aria-labelledby="environmental-history-title">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-3 mb-3">
+                <div>
+                    <h2 class="h4 mb-1"
+                        id="environmental-history-title">
+                        Historial ambiental
+                    </h2>
+                    <p class="text-muted mb-0"
+                       aria-live="polite">
+                        {{ environmental_total }}
+                        registro{% if environmental_total != 1 %}s{% endif %}
+                        encontrado{% if environmental_total != 1 %}s{% endif %}.
+                    </p>
+                </div>
+            </div>
+
+            <form method="get"
+                  action="{{ path('app_environmental_management_index') }}"
+                  class="border rounded p-3 mb-4"
+                  aria-label="Filtros del historial ambiental">
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label class="form-label"
+                               for="filter-student">
+                            Estudiante
+                        </label>
+                        <select class="form-select"
+                                id="filter-student"
+                                name="student_id">
+                            <option value="">Todos</option>
+                            {% for student in students %}
+                                <option value="{{ student.id }}"
+                                    {% if environmental_filters.student_id == student.id.toRfc4122 %}
+                                        selected
+                                    {% endif %}>
+                                    {{ student.fullName }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label class="form-label"
+                               for="filter-group">
+                            Grupo
+                        </label>
+                        <select class="form-select"
+                                id="filter-group"
+                                name="academic_group_id">
+                            <option value="">Todos</option>
+                            {% for group in academic_groups %}
+                                <option value="{{ group.id }}"
+                                    {% if environmental_filters.academic_group_id == group.id.toRfc4122 %}
+                                        selected
+                                    {% endif %}>
+                                    {{ group.code }} - {{ group.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label class="form-label"
+                               for="filter-subject">
+                            Asignatura
+                        </label>
+                        <select class="form-select"
+                                id="filter-subject"
+                                name="subject_id">
+                            <option value="">Todas</option>
+                            {% for subject in subjects %}
+                                <option value="{{ subject.id }}"
+                                    {% if environmental_filters.subject_id == subject.id.toRfc4122 %}
+                                        selected
+                                    {% endif %}>
+                                    {{ subject.code }} - {{ subject.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label class="form-label"
+                               for="filter-evidence">
+                            Evidencia
+                        </label>
+                        <select class="form-select"
+                                id="filter-evidence"
+                                name="evidence_id">
+                            <option value="">Todas</option>
+                            {% for evidence in evidences %}
+                                <option value="{{ evidence.id }}"
+                                    {% if environmental_filters.evidence_id == evidence.id.toRfc4122 %}
+                                        selected
+                                    {% endif %}>
+                                    {{ evidence.title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label class="form-label"
+                               for="filter-from">
+                            Desde
+                        </label>
+                        <input class="form-control"
+                               type="date"
+                               id="filter-from"
+                               name="from"
+                               value="{{ environmental_filters.from_value }}">
+                    </div>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <label class="form-label"
+                               for="filter-to">
+                            Hasta
+                        </label>
+                        <input class="form-control"
+                               type="date"
+                               id="filter-to"
+                               name="to"
+                               value="{{ environmental_filters.to_value }}">
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary"
+                            type="submit">
+                        Aplicar filtros
+                    </button>
+                    <a class="btn btn-outline-secondary"
+                       href="{{ path('app_environmental_management_index') }}">
+                        Limpiar filtros
+                    </a>
+                </div>
+            </form>
+
+            {% if environmental_records is empty %}
+                <div class="alert alert-info"
+                     role="status">
+                    No existen registros ambientales que coincidan
+                    con los filtros seleccionados.
+                </div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <caption class="visually-hidden">
+                            Historial de registros de gestión ambiental
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Estudiante</th>
+                                <th scope="col">Registro</th>
+                                <th scope="col">Grupo</th>
+                                <th scope="col">Asignatura</th>
+                                <th scope="col">Evidencia</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in environmental_records %}
+                                <tr id="tracking-{{ record.id }}" data-tracking-id="{{ record.id }}">
+                                    <td>
+                                        <time datetime="{{ record.occurredAt|date('c') }}">
+                                            {{ record.occurredAt|date('d/m/Y') }}
+                                        </time>
+                                    </td>
+                                    <td>
+                                        {{ environmental_labels.students[record.studentId]
+                                            ?? 'Estudiante no disponible' }}
+                                    </td>
+                                    <td>
+                                        <strong>{{ record.title }}</strong>
+                                        {% if can_read_history %}<div><a href="{{ path('app_pedagogical_history', {group_id:record.academicGroupId, student_id:record.studentId}) }}#tracking-{{ record.id }}">Consultar historia pedagógica</a></div>{% endif %}
+                                        <div class="small text-muted mt-1">
+                                            {{ record.content|experience_rich }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if record.academicGroupId %}
+                                            {{ environmental_labels.groups[record.academicGroupId]
+                                                ?? 'Grupo no disponible' }}
+                                        {% else %}
+                                            <span class="text-muted">Sin grupo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if record.subjectId %}
+                                            {{ environmental_labels.subjects[record.subjectId]
+                                                ?? 'Asignatura no disponible' }}
+                                        {% else %}
+                                            <span class="text-muted">Sin asignatura</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if visible_evidence[record.id]|default(false) %}
+                                            {% set evidenceLabel =
+                                                environmental_labels.evidences[record.evidenceId]
+                                                ?? 'Ver evidencia' %}
+                                            <a href="{{ path(
+                                                'app_evidence_show',
+                                                {id: record.evidenceId}
+                                            ) }}">
+                                                {{ evidenceLabel }}
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">{{ record.evidenceId ? 'Evidencia no disponible en este contexto' : 'Sin evidencia' }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if environmental_last_page > 1 %}
+                    <nav aria-label="Paginación del historial ambiental">
+                        <ul class="pagination mb-0">
+                            {% set queryBase = {
+                                student_id: environmental_filters.student_id,
+                                academic_group_id: environmental_filters.academic_group_id,
+                                subject_id: environmental_filters.subject_id,
+                                evidence_id: environmental_filters.evidence_id,
+                                record_id: record_id,
+                                from: environmental_filters.from_value,
+                                to: environmental_filters.to_value
+                            } %}
+
+                            <li class="page-item{% if environmental_page <= 1 %} disabled{% endif %}">
+                                {% if environmental_page > 1 %}
+                                    <a class="page-link"
+                                       href="{{ path(
+                                           'app_environmental_management_index',
+                                           queryBase|merge({
+                                               page: environmental_page - 1
+                                           })
+                                       ) }}">
+                                        Anterior
+                                    </a>
+                                {% else %}
+                                    <span class="page-link"
+                                          aria-disabled="true">
+                                        Anterior
+                                    </span>
+                                {% endif %}
+                            </li>
+
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    Página {{ environmental_page }}
+                                    de {{ environmental_last_page }}
+                                </span>
+                            </li>
+
+                            <li class="page-item{% if environmental_page >= environmental_last_page %} disabled{% endif %}">
+                                {% if environmental_page < environmental_last_page %}
+                                    <a class="page-link"
+                                       href="{{ path(
+                                           'app_environmental_management_index',
+                                           queryBase|merge({
+                                               page: environmental_page + 1
+                                           })
+                                       ) }}">
+                                        Siguiente
+                                    </a>
+                                {% else %}
+                                    <span class="page-link"
+                                          aria-disabled="true">
+                                        Siguiente
+                                    </span>
+                                {% endif %}
+                            </li>
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% endif %}
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block javascripts %}{{ parent() }}<script src="{{ asset('scripts/prica-teacher-context-r1.js') }}" defer></script>{% endblock %}

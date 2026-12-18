@@ -1,0 +1,12 @@
+.academic-group-stat {
+    min-height: 7rem;
+}
+
+.table > :not(caption) > * > * {
+    vertical-align: middle;
+}
+
+code {
+    white-space: normal;
+    word-break: break-word;
+}

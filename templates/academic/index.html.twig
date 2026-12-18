@@ -1,0 +1,547 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Años lectivos y períodos | PRICA{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/prica-crud.css') }}">
+{% endblock %}
+
+{% block body %}
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Panel</a></li>
+        <li class="breadcrumb-item"><a href="{{ path('app_academic') }}">Académico</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Años lectivos y períodos</li>
+    </ol>
+</nav>
+<main class="container-fluid py-4 px-4 px-xl-5">
+
+    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start mb-4">
+        <div>
+            <div class="text-uppercase small fw-semibold text-primary mb-1">
+                Gestión académica
+            </div>
+            <h1 class="h2 mb-1">Años lectivos y períodos</h1>
+            <p class="text-secondary mb-0">
+                Administre varios años lectivos y sus períodos.
+                El año calendario actual se selecciona automáticamente cuando existe.
+            </p>
+        </div>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success">{{ message }}</div>
+    {% endfor %}
+    {% for message in app.flashes('error') %}
+        <div class="alert alert-danger">{{ message }}</div>
+    {% endfor %}
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <form method="get" action="{{ path('app_academic') }}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-5 col-lg-4">
+                        <label class="form-label fw-semibold" for="academic-year-selector">
+                            Año lectivo
+                        </label>
+                        <select
+                            id="academic-year-selector"
+                            class="form-select"
+                            name="year"
+                            onchange="this.form.submit()"
+                        >
+                            {% for year in years %}
+                                <option
+                                    value="{{ year.year }}"
+                                    {% if selectedYear and selectedYear.id == year.id %}selected{% endif %}
+                                >
+                                    {{ year.year }}
+                                    {% if year.year == currentCalendarYear %} · actual{% endif %}
+                                    · {{ year.status }}
+                                </option>
+                            {% else %}
+                                <option value="">Sin años registrados</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-auto">
+                        <noscript>
+                            <button class="btn btn-outline-primary" type="submit">
+                                Seleccionar
+                            </button>
+                        </noscript>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <div class="row g-4">
+
+        <div class="col-12 col-xl-7">
+
+            {% if selectedYear %}
+                <section class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 p-4 pb-0">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                            <div>
+                                <div class="text-uppercase small fw-semibold text-primary mb-1">
+                                    Año seleccionado
+                                </div>
+                                <h2 class="h3 mb-1">{{ selectedYear.year }}</h2>
+                                <span class="badge text-bg-light">
+                                    {{ selectedYear.status }}
+                                </span>
+                            </div>
+
+                            <form
+                                method="post"
+                                action="{{ path('app_academic_year_delete', {year: selectedYear.year}) }}"
+                                onsubmit="return confirm('¿Eliminar este año lectivo? Solo será posible si no tiene períodos ni grupos asociados.');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="_token"
+                                    value="{{ csrf_token('academic_year_delete_' ~ selectedYear.year) }}"
+                                >
+                                <button class="btn btn-sm btn-outline-danger" type="submit">
+                                    Eliminar año
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <form
+                            method="post"
+                            action="{{ path('app_academic_year_update', {year: selectedYear.year}) }}"
+                        >
+                            <input
+                                type="hidden"
+                                name="_token"
+                                value="{{ csrf_token('academic_year_update_' ~ selectedYear.year) }}"
+                            >
+
+                            <div class="row g-3">
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label" for="year-starts-on">
+                                        Fecha inicial
+                                    </label>
+                                    <input
+                                        id="year-starts-on"
+                                        class="form-control"
+                                        type="date"
+                                        name="starts_on"
+                                        value="{{ selectedYear.startsOn ? selectedYear.startsOn|date('Y-m-d') : '' }}"
+                                    >
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label" for="year-ends-on">
+                                        Fecha final
+                                    </label>
+                                    <input
+                                        id="year-ends-on"
+                                        class="form-control"
+                                        type="date"
+                                        name="ends_on"
+                                        value="{{ selectedYear.endsOn ? selectedYear.endsOn|date('Y-m-d') : '' }}"
+                                    >
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label" for="year-status">
+                                        Estado
+                                    </label>
+                                    <select
+                                        id="year-status"
+                                        class="form-select"
+                                        name="status"
+                                        required
+                                    >
+                                        {% for status in yearStatuses %}
+                                            <option
+                                                value="{{ status }}"
+                                                {% if selectedYear.status == status %}selected{% endif %}
+                                            >
+                                                {{ status }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <button class="btn btn-primary" type="submit">
+                                    Guardar año lectivo
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-0 p-4 pb-2">
+                        <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center">
+                            <div>
+                                <div class="text-uppercase small fw-semibold text-primary mb-1">
+                                    Períodos
+                                </div>
+                                <h2 class="h4 mb-0">
+                                    Períodos de {{ selectedYear.year }}
+                                </h2>
+                            </div>
+                            <span class="badge text-bg-secondary">
+                                {{ periods|length }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4 pt-2">
+                        {% for period in periods %}
+                            <article class="border rounded-3 p-3 mb-3">
+                                <form
+                                    method="post"
+                                    action="{{ path(
+                                        'app_academic_period_update',
+                                        {
+                                            year: selectedYear.year,
+                                            number: period.number
+                                        }
+                                    ) }}"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="_token"
+                                        value="{{
+                                            csrf_token(
+                                                'academic_period_update_' ~
+                                                selectedYear.year ~ '_' ~
+                                                period.number
+                                            )
+                                        }}"
+                                    >
+
+                                    <div class="row g-3">
+                                        <div class="col-12 col-lg-2">
+                                            <label class="form-label">Número</label>
+                                            <input
+                                                class="form-control"
+                                                value="{{ period.number }}"
+                                                disabled
+                                            >
+                                        </div>
+
+                                        <div class="col-12 col-lg-4">
+                                            <label class="form-label">Nombre</label>
+                                            <input
+                                                class="form-control"
+                                                name="name"
+                                                required
+                                                maxlength="100"
+                                                value="{{ period.name }}"
+                                            >
+                                        </div>
+
+                                        <div class="col-12 col-lg-3">
+                                            <label class="form-label">Inicio</label>
+                                            <input
+                                                class="form-control"
+                                                type="date"
+                                                name="starts_on"
+                                                required
+                                                value="{{ period.startsOn|date('Y-m-d') }}"
+                                            >
+                                        </div>
+
+                                        <div class="col-12 col-lg-3">
+                                            <label class="form-label">Final</label>
+                                            <input
+                                                class="form-control"
+                                                type="date"
+                                                name="ends_on"
+                                                required
+                                                value="{{ period.endsOn|date('Y-m-d') }}"
+                                            >
+                                        </div>
+
+                                        <div class="col-12 col-lg-4">
+                                            <label class="form-label">Estado</label>
+                                            <select
+                                                class="form-select"
+                                                name="status"
+                                                required
+                                            >
+                                                {% for status in periodStatuses %}
+                                                    <option
+                                                        value="{{ status }}"
+                                                        {% if period.status == status %}selected{% endif %}
+                                                    >
+                                                        {{ status }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+
+                                        <div class="col-12 col-lg-8 d-flex flex-wrap align-items-end gap-2">
+                                            <button class="btn btn-outline-primary" type="submit">
+                                                Guardar período
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+
+                                <form
+                                    class="mt-2"
+                                    method="post"
+                                    action="{{ path(
+                                        'app_academic_period_delete',
+                                        {
+                                            year: selectedYear.year,
+                                            number: period.number
+                                        }
+                                    ) }}"
+                                    onsubmit="return confirm('¿Eliminar este período? Solo será posible si no tiene evidencias asociadas.');"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="_token"
+                                        value="{{
+                                            csrf_token(
+                                                'academic_period_delete_' ~
+                                                selectedYear.year ~ '_' ~
+                                                period.number
+                                            )
+                                        }}"
+                                    >
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">
+                                        Eliminar período
+                                    </button>
+                                </form>
+                            </article>
+                        {% else %}
+                            <div class="text-center text-secondary py-4">
+                                Este año todavía no tiene períodos.
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% else %}
+                <section class="card border-0 shadow-sm">
+                    <div class="card-body p-5 text-center text-secondary">
+                        No existe un año lectivo seleccionado.
+                    </div>
+                </section>
+            {% endif %}
+
+        </div>
+
+        <div class="col-12 col-xl-5">
+
+            <section class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 p-4 pb-2">
+                    <div class="text-uppercase small fw-semibold text-primary mb-1">
+                        Nuevo registro
+                    </div>
+                    <h2 class="h4 mb-0">Crear año lectivo</h2>
+                </div>
+
+                <div class="card-body p-4 pt-2">
+                    <form
+                        method="post"
+                        action="{{ path('app_academic_year_create') }}"
+                    >
+                        <input
+                            type="hidden"
+                            name="_token"
+                            value="{{ csrf_token('academic_year_create') }}"
+                        >
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="new-year">
+                                    Año
+                                </label>
+                                <input
+                                    id="new-year"
+                                    class="form-control"
+                                    type="number"
+                                    min="1900"
+                                    max="2200"
+                                    name="year"
+                                    required
+                                    value="{{ suggestedYear }}"
+                                >
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="new-year-start">
+                                    Fecha inicial
+                                </label>
+                                <input
+                                    id="new-year-start"
+                                    class="form-control"
+                                    type="date"
+                                    name="starts_on"
+                                >
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="new-year-end">
+                                    Fecha final
+                                </label>
+                                <input
+                                    id="new-year-end"
+                                    class="form-control"
+                                    type="date"
+                                    name="ends_on"
+                                >
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label" for="new-year-status">
+                                    Estado
+                                </label>
+                                <select
+                                    id="new-year-status"
+                                    class="form-select"
+                                    name="status"
+                                    required
+                                >
+                                    {% for status in yearStatuses %}
+                                        <option
+                                            value="{{ status }}"
+                                            {% if status == 'PLANNED' %}selected{% endif %}
+                                        >
+                                            {{ status }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary mt-3" type="submit">
+                            Crear año lectivo
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            {% if selectedYear %}
+                <section class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-0 p-4 pb-2">
+                        <div class="text-uppercase small fw-semibold text-primary mb-1">
+                            {{ selectedYear.year }}
+                        </div>
+                        <h2 class="h4 mb-0">Crear período</h2>
+                    </div>
+
+                    <div class="card-body p-4 pt-2">
+                        <form
+                            method="post"
+                            action="{{ path('app_academic_period_create') }}"
+                        >
+                            <input
+                                type="hidden"
+                                name="_token"
+                                value="{{ csrf_token('academic_period_create') }}"
+                            >
+                            <input
+                                type="hidden"
+                                name="academic_year"
+                                value="{{ selectedYear.year }}"
+                            >
+
+                            <div class="row g-3">
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label" for="period-number">
+                                        Número
+                                    </label>
+                                    <input
+                                        id="period-number"
+                                        class="form-control"
+                                        type="number"
+                                        min="1"
+                                        max="255"
+                                        name="number"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="col-12 col-md-8">
+                                    <label class="form-label" for="period-name">
+                                        Nombre
+                                    </label>
+                                    <input
+                                        id="period-name"
+                                        class="form-control"
+                                        name="name"
+                                        maxlength="100"
+                                        required
+                                        placeholder="Ej. Primer Período"
+                                    >
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label" for="period-start">
+                                        Inicio
+                                    </label>
+                                    <input
+                                        id="period-start"
+                                        class="form-control"
+                                        type="date"
+                                        name="starts_on"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label" for="period-end">
+                                        Final
+                                    </label>
+                                    <input
+                                        id="period-end"
+                                        class="form-control"
+                                        type="date"
+                                        name="ends_on"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label" for="period-status">
+                                        Estado
+                                    </label>
+                                    <select
+                                        id="period-status"
+                                        class="form-select"
+                                        name="status"
+                                        required
+                                    >
+                                        {% for status in periodStatuses %}
+                                            <option
+                                                value="{{ status }}"
+                                                {% if status == 'PLANNED' %}selected{% endif %}
+                                            >
+                                                {{ status }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-primary mt-3" type="submit">
+                                Crear período
+                            </button>
+                        </form>
+                    </div>
+                </section>
+            {% endif %}
+
+        </div>
+
+    </div>
+</main>
+{% endblock %}

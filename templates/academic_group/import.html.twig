@@ -1,0 +1,200 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Importar estudiantes {{ group.code }} | PRICA{% endblock %}
+
+{% block body %}
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Panel</a></li>
+        <li class="breadcrumb-item"><a href="{{ path('app_academic') }}">Académico</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Importar estudiantes</li>
+    </ol>
+</nav>
+
+<div class="container-fluid px-0">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <div class="text-uppercase small fw-semibold text-primary mb-1">
+                Matrícula masiva · contrato CSV v{{ csv_contract_version }}
+            </div>
+            <h1 class="h2 mb-1">Importar estudiantes a {{ group.code }}</h1>
+            <p class="text-body-secondary mb-0">
+                Año {{ group.academicYear.year }} · {{ group.academicGrade.name }} · {{ group.schoolShift.name }}
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary"
+           href="{{ path('app_academic_group_roster', {id: group.id}) }}">
+            Volver al grupo
+        </a>
+    </div>
+
+    <div class="alert alert-info" role="status">
+        <strong>Flujo seguro:</strong>
+        primero valide y previsualice el CSV. La previsualización no escribe datos.
+        La matrícula sólo se ejecuta mediante una confirmación explícita posterior.
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-body">
+                    <h2 class="h5 mb-0">1. Validar y previsualizar</h2>
+                </div>
+                <div class="card-body">
+                    <form method="post"
+                          enctype="multipart/form-data"
+                          action="{{ path('app_academic_group_import', {id: group.id}) }}">
+                        <input type="hidden"
+                               name="_token"
+                               value="{{ csrf_token('academic_group_import_' ~ group.id) }}">
+                        <input type="hidden" name="mode" value="preview">
+
+                        <label class="form-label" for="csv_file">Seleccione el archivo CSV</label>
+                        <input class="form-control"
+                               type="file"
+                               id="csv_file"
+                               name="csv_file"
+                               accept=".csv,text/csv"
+                               required>
+                        <div class="form-text">
+                            Máximo 5 MB y 3000 estudiantes. Esta etapa sólo lee y valida.
+                        </div>
+
+                        <button class="btn btn-primary mt-3" type="submit">
+                            <i class="bi bi-search me-1" aria-hidden="true"></i>
+                            Validar y previsualizar
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if preview %}
+                <div class="card shadow-sm border-0 mt-4">
+                    <div class="card-header bg-body">
+                        <h2 class="h5 mb-0">2. Resultado de la previsualización</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="small text-body-secondary">Filas</div>
+                                    <div class="fs-4 fw-semibold">{{ preview.processed }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="small text-body-secondary">Estudiantes nuevos</div>
+                                    <div class="fs-4 fw-semibold">{{ preview.new_students }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="small text-body-secondary">Existentes</div>
+                                    <div class="fs-4 fw-semibold">{{ preview.existing_students }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="small text-body-secondary">Matrículas nuevas</div>
+                                    <div class="fs-4 fw-semibold">{{ preview.new_enrollments }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Código</th>
+                                        <th scope="col">Estudiante</th>
+                                        <th scope="col">Correo</th>
+                                        <th scope="col">Estudiante</th>
+                                        <th scope="col">Matrícula</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                {% for row in preview.rows %}
+                                    <tr>
+                                        <td><code>{{ row.codigo_estudiante }}</code></td>
+                                        <td>{{ row.apellidos }}, {{ row.nombres }}</td>
+                                        <td>{{ row.email ?: '—' }}</td>
+                                        <td>{{ row.student_action == 'create' ? 'Crear' : 'Actualizar' }}</td>
+                                        <td>{{ row.enrollment_action == 'create' ? 'Crear' : 'Ya existe' }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <hr>
+
+                        <h3 class="h6">3. Confirmación explícita</h3>
+                        <p class="small text-body-secondary">
+                            Por seguridad, vuelva a seleccionar el mismo archivo que acaba de revisar.
+                            El servidor lo validará nuevamente antes de escribir.
+                        </p>
+
+                        <form method="post"
+                              enctype="multipart/form-data"
+                              action="{{ path('app_academic_group_import', {id: group.id}) }}">
+                            <input type="hidden"
+                                   name="_token"
+                                   value="{{ csrf_token('academic_group_import_' ~ group.id) }}">
+                            <input type="hidden" name="mode" value="confirm">
+
+                            <label class="form-label" for="csv_file_confirm">CSV revisado</label>
+                            <input class="form-control"
+                                   type="file"
+                                   id="csv_file_confirm"
+                                   name="csv_file"
+                                   accept=".csv,text/csv"
+                                   required>
+
+                            <div class="form-check mt-3">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       value="1"
+                                       id="confirmed"
+                                       name="confirmed"
+                                       required>
+                                <label class="form-check-label" for="confirmed">
+                                    Confirmo que revisé la previsualización y deseo matricular
+                                    estos estudiantes en {{ group.code }}.
+                                </label>
+                            </div>
+
+                            <button class="btn btn-success mt-3" type="submit">
+                                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+                                Confirmar matrícula
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-body">
+                    <h2 class="h5 mb-0">Contrato CSV v{{ csv_contract_version }}</h2>
+                </div>
+                <div class="card-body">
+                    <p>
+                        Se acepta coma o punto y coma como separador. El encabezado debe ser exactamente:
+                    </p>
+                    <code class="d-block text-wrap mb-3">{{ csv_contract_header }}</code>
+                    <p class="small text-body-secondary">
+                        Son obligatorios: código del estudiante, nombres y apellidos.
+                        Documento y correo pueden quedar vacíos.
+                    </p>
+                    <a class="btn btn-outline-primary"
+                       href="{{ path('app_academic_group_csv_template') }}">
+                        <i class="bi bi-download me-1" aria-hidden="true"></i>
+                        Descargar plantilla v{{ csv_contract_version }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

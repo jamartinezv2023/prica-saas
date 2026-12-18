@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ingresar | PRICA{% endblock %}
+
+{% block body %}
+<section class="auth-shell">
+    <div class="auth-intro">
+        <span class="eyebrow">Acceso institucional</span>
+        <h1>Bienvenido a PRICA</h1>
+        <p class="prica-corporate-name">Plataforma de Recursos Institucionales y Consultas Avanzadas</p>
+
+        <p>
+            Ingrese con sus credenciales institucionales para
+            acceder al espacio de trabajo.
+        </p>
+
+        <div class="security-note">
+            <strong>Acceso protegido</strong>
+            <span>
+                La sesión está administrada por el sistema
+                de seguridad de PRICA.
+            </span>
+        </div>
+    </div>
+
+    <div class="auth-card">
+        <h2>Iniciar sesión</h2>
+        <p class="muted">
+            Utilice su correo electrónico completo.
+        </p>
+
+        {% if error %}
+            <div class="alert" role="alert">
+                Las credenciales suministradas no son válidas.
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_login') }}">
+            <div class="field">
+                <label for="username">
+                    Correo electrónico completo
+                </label>
+                <input
+                    type="text"
+                    id="username"
+                    name="_username"
+                    value="{{ last_username }}"
+                    autocomplete="username"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="field">
+                <label for="password">Contraseña</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="_password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="{{ csrf_token('authenticate') }}"
+            >
+
+            <button class="button primary full" type="submit">
+                Ingresar
+            </button>
+        </form>
+
+        <p class="auth-help">
+            El acceso está reservado a usuarios autorizados
+            de la institución.
+        </p>
+    </div>
+</section>
+{% endblock %}

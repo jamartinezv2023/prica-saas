@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}Asignaciones docentes | PRICA{% endblock %}
+{% block body %}
+<main class="container py-4" id="main-content">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><h1 class="h2 mb-1">{{ admin ? 'Asignaciones docentes' : 'Mis asignaciones docentes' }}</h1><p class="text-muted mb-0">Docente + asignatura + grupo, contextualizados por tenant y año académico.</p></div>{% if admin %}<a class="btn btn-primary" href="{{ path('app_teaching_assignment_new') }}">Nueva asignación</a>{% endif %}</div>
+<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Docente</th><th>Asignatura</th><th>Contexto académico</th><th>Vigencia</th><th>Estado</th>{% if admin %}<th>Acciones</th>{% endif %}</tr></thead><tbody>
+{% for a in assignments %}<tr><td>{{ a.teacher.userIdentifier }}</td><td>{{ a.subject.name }}</td><td>{{ a.academicGroup.name }} · {{ a.academicYear.year }}<br>{{ a.academicGroup.campus.institution.legalName }} · {{ a.academicGroup.campus.name }} · {{ a.academicGroup.schoolShift.name }}</td><td>{{ a.startsOn ? a.startsOn|date('Y-m-d') : 'Inicio del año' }} — {{ a.endsOn ? a.endsOn|date('Y-m-d') : 'Fin del año' }}</td><td>{{ a.active ? 'Activa' : 'Inactiva' }}{% if admin and 'ROLE_TEACHER' not in a.teacher.roles %}<br>Rol docente pendiente{% endif %}</td>{% if admin %}<td class="d-flex gap-2 flex-wrap"><a class="btn btn-sm btn-outline-primary" href="{{ path('app_teaching_assignment_edit',{id:a.id.toRfc4122}) }}">Editar vigencia</a><form method="post" action="{{ path('app_teaching_assignment_status',{id:a.id.toRfc4122}) }}"><input type="hidden" name="_token" value="{{ csrf_token('teaching_assignment_status_' ~ a.id.toRfc4122) }}"><input type="hidden" name="action" value="{{ a.active ? 'deactivate' : 'activate' }}"><button class="btn btn-sm btn-outline-secondary">{{ a.active ? 'Desactivar' : 'Activar' }}</button></form></td>{% endif %}</tr>
+{% else %}<tr><td colspan="{{ admin ? 6 : 5 }}" class="text-center text-muted py-4">No hay asignaciones docentes.</td></tr>{% endfor %}
+</tbody></table></div></main>
+{% endblock %}

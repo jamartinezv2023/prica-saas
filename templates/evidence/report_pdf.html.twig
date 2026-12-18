@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte institucional de evidencias</title>
+    <style>
+        @page { margin: 12mm; }
+        body {
+            font-family: "DejaVu Sans", sans-serif;
+            color: #0f172a;
+            font-size: 9px;
+        }
+        h1 { font-size: 18px; margin: 0 0 4px; }
+        .muted { color: #64748b; }
+        .summary {
+            margin: 10px 0;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        thead { display: table-header-group; }
+        th, td {
+            border-bottom: 1px solid #cbd5e1;
+            padding: 5px 4px;
+            vertical-align: top;
+        }
+        th {
+            text-align: left;
+            background: #f1f5f9;
+        }
+        tr { page-break-inside: avoid; }
+        .footer { margin-top: 10px; font-size: 8px; }
+    </style>
+</head>
+<body>
+    <h1>Reporte institucional de evidencias</h1>
+    <div>{{ institutionName }}</div>
+    <div class="muted">
+        Generado el {{ generatedAt|date('d/m/Y H:i:s') }}
+    </div>
+
+    <div class="summary">
+        <strong>Resultados:</strong> {{ summary.total }}
+        {% if filters.q %}
+            · Búsqueda: {{ filters.q }}
+        {% endif %}
+        {% if filters.from %}
+            · Desde: {{ filters.from|date('d/m/Y') }}
+        {% endif %}
+        {% if filters.to %}
+            · Hasta: {{ filters.to|date('d/m/Y') }}
+        {% endif %}
+        {% if filters.status %}
+            · Estado: {{ filters.status }}
+        {% endif %}
+        {% if filters.visibility %}
+            · Visibilidad: {{ filters.visibility }}
+        {% endif %}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Título</th>
+                <th>Sede</th>
+                <th>Área</th>
+                <th>Período</th>
+                <th>Estado</th>
+                <th>Visibilidad</th>
+                <th>Versión</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for evidence in evidences %}
+            <tr>
+                <td>{{ evidence.evidenceDate|date('d/m/Y') }}</td>
+                <td>{{ evidence.title }}</td>
+                <td>{{ evidence.campus.name }}</td>
+                <td>{{ evidence.area.name }}</td>
+                <td>{{ evidence.academicPeriod.name }}</td>
+                <td>{{ evidence.status }}</td>
+                <td>{{ evidence.visibility }}</td>
+                <td>{{ evidence.version }}</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="8">No hay evidencias para los filtros seleccionados.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="footer">
+        Reporte derivado de PRICA. No incorpora archivos privados de soporte.
+    </div>
+</body>
+</html>

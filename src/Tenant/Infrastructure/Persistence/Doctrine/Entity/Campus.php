@@ -20,6 +20,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 final class Campus
 {
+    public const TERRITORIAL_ZONE_URBAN = 'URBAN';
+    public const TERRITORIAL_ZONE_RURAL = 'RURAL';
+    public const TERRITORIAL_ZONE_UNSPECIFIED = 'UNSPECIFIED';
+
+    public const TERRITORIAL_ZONES = [
+        self::TERRITORIAL_ZONE_URBAN,
+        self::TERRITORIAL_ZONE_RURAL,
+        self::TERRITORIAL_ZONE_UNSPECIFIED,
+    ];
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     private Uuid $id;
@@ -60,6 +69,13 @@ final class Campus
     #[ORM\Column(length: 220, nullable: true)]
     private ?string $address = null;
 
+    #[ORM\Column(
+        name: 'territorial_zone',
+        type: 'string',
+        length: 16,
+        options: ['default' => self::TERRITORIAL_ZONE_UNSPECIFIED]
+    )]
+    private string $territorialZone = self::TERRITORIAL_ZONE_UNSPECIFIED;
     #[ORM\Column(
         options: ['default' => true],
         columnDefinition: 'TINYINT(1) NOT NULL DEFAULT 1'
@@ -118,6 +134,10 @@ final class Campus
     {
         return $this->daneCode;
     }
+    public function territorialZone(): string
+    {
+        return $this->territorialZone;
+    }
 
     public function address(): ?string
     {
@@ -145,6 +165,16 @@ final class Campus
     public function changeDaneCode(?string $daneCode): void
     {
         $this->daneCode = $this->normalizeNullable($daneCode);
+    }
+    public function changeTerritorialZone(string $territorialZone): void
+    {
+        $territorialZone = strtoupper(trim($territorialZone));
+
+        if (!in_array($territorialZone, self::TERRITORIAL_ZONES, true)) {
+            throw new \InvalidArgumentException('Zona territorial de sede no valida.');
+        }
+
+        $this->territorialZone = $territorialZone;
     }
 
     public function changeAddress(?string $address): void

@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+{% block title %}Planes de aula | PRICA{% endblock %}
+{% block body %}
+<main class="container py-4">
+<h1>Planes de aula</h1>
+<a href="{{ path('app_gid_plan_new') }}">Crear plan</a>
+<ul>{% for plan in plans %}<li><a href="{{ path('app_gid_plan_show', {id: plan.id.toRfc4122}) }}">{{ plan.title }}</a> — {{ plan.status }} — versión {{ plan.version }}</li>{% else %}<li>Sin planes registrados.</li>{% endfor %}</ul>
+</main>
+{% endblock %}

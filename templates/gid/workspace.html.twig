@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+{% block title %}Gestión Integral Docente | PRICA{% endblock %}
+{% block stylesheets %}
+{{ parent() }}
+<style>
+.gid-hero{background:linear-gradient(115deg,#183d71,#087f89);color:white;border-radius:18px;padding:2rem}
+.gid-card{border:1px solid #dde6f1;border-radius:15px;background:#fff;height:100%;padding:1.3rem;box-shadow:0 4px 16px #173b7310}
+.gid-card .bi{font-size:1.55rem;color:#155a87}.gid-card h2{font-size:1.06rem;font-weight:700;margin-top:.65rem}
+.gid-card p{color:#57677a;font-size:.92rem;min-height:2.5rem}.gid-card .badge{font-weight:500}
+.gid-actions{display:flex;flex-wrap:wrap;gap:.5rem}.gid-card a:focus-visible{outline:3px solid #edb343;outline-offset:3px}
+</style>
+{% endblock %}
+{% block body %}
+<main id="contenido-principal" class="container-fluid px-3 px-lg-4 py-4">
+  <section class="gid-hero mb-4" aria-labelledby="gid-title">
+    <p class="small text-uppercase fw-semibold mb-2">PRICA · Espacio docente</p>
+    <h1 id="gid-title" class="h2 fw-bold">Gestión Integral Docente</h1>
+    <p class="mb-3">Planeación, acompañamiento, documentación y soportes del trabajo docente en un mismo espacio institucional.</p>
+    <div class="gid-actions"><a class="btn btn-light" href="{{ path('app_gid_area') }}">Plan de Área</a>
+      <a class="btn btn-light" href="{{ path('app_evidence_new') }}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Registrar evidencia</a>
+      <a class="btn btn-outline-light" href="{{ path('app_teaching_assignments') }}">Asignaciones docentes</a>
+    </div>
+  </section>
+  <div class="alert alert-info" role="status">Seleccione una asignación vigente. Abra la ficha de un estudiante para el seguimiento individual o registre una actuación colectiva para varios estudiantes.</div>
+  <section class="mb-4" aria-labelledby="gid-mis-grupos">
+    <h2 id="gid-mis-grupos" class="h4">Mis asignaciones vigentes</h2>
+    <p>{{ gid_options|length }} asignaciones · {{ gid_group_count }} grupos · {{ gid_student_count }} estudiantes únicos</p>
+    <form method="post" action="{{ path('app_gid_workspace') }}" class="row g-2 mb-3">
+      <input type="hidden" name="_token" value="{{ csrf_token('gid_filter') }}">
+      <div class="col-md-5"><label for="gid-assignment" class="form-label">Asignación</label><select id="gid-assignment" name="assignment" class="form-select"><option value="">Todas</option>{% for id, label in gid_options %}<option value="{{ id }}" {% if id == gid_selected %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-md-5"><label for="gid-search" class="form-label">Buscar estudiante</label><input id="gid-search" name="q" maxlength="120" value="{{ gid_search }}" class="form-control"></div>
+      <div class="col-md-2 align-self-end"><button class="btn btn-primary" type="submit">Filtrar</button> <a href="{{ path('app_gid_workspace') }}">Limpiar</a></div>
+    </form>
+    {% for row in gid_rows %}
+      <details class="gid-card mb-2"><summary>{{ row.institution }} · {{ row.campus }} · {{ row.shift }} · {{ row.grade }} · {{ row.group }} · {{ row.subject }} · {{ row.year }} ({{ row.students|length }} estudiantes)</summary>
+        {% if is_granted('ROLE_TEACHER') %}<form method="post" action="{{ path('app_gid_collective') }}" class="mt-3"><input type="hidden" name="_token" value="{{ csrf_token('gid_collective') }}"><input type="hidden" name="assignment" value="{{ row.assignment }}"><button class="btn btn-outline-primary">Registrar actuación colectiva</button></form>{% endif %}<ul class="mt-3">{% for student in row.students %}<li><form method="post" action="{{ path('app_gid_workspace') }}"><input type="hidden" name="_token" value="{{ csrf_token('gid_filter') }}"><input type="hidden" name="assignment" value="{{ row.assignment }}"><input type="hidden" name="student" value="{{ student.id }}"><button type="submit" class="btn btn-link text-start">{{ student.name }}</button></form></li>{% else %}<li>Sin estudiantes que coincidan con el filtro.</li>{% endfor %}</ul>
+      </details>
+    {% else %}<p role="status">No hay asignaciones vigentes para su usuario.</p>{% endfor %}
+  </section>
+  <section class="mb-4" aria-labelledby="gid-operativo"><h2 id="gid-operativo" class="h4 mb-3">Herramientas disponibles</h2>
+    <div class="row g-3">
+      {% set available = [
+        {'name':'Planes de aula','icon':'journal-text','description':'Crear planes y consultar revisiones.','route':'app_gid_plans','label':'Ver planes'},
+        {'name':'Seguimiento semanal','icon':'calendar-week','description':'Registrar avances y ajustes desde cada plan.','route':'app_gid_plans','label':'Ver seguimientos'},
+        {'name':'Evidencias y soportes','icon':'folder2-open','description':'Consultar, editar y administrar registros y archivos.','route':'app_evidences','label':'Consultar evidencias'},
+        {'name':'Registrar evidencia','icon':'cloud-arrow-up','description':'Crear un registro y adjuntar soportes mediante el flujo existente.','route':'app_evidence_new','label':'Crear registro'},
+        {'name':'Asignación docente','icon':'person-workspace','description':'Consultar la asignación académica registrada.','route':'app_teaching_assignments','label':'Ver asignaciones'},
+        {'name':'Reportes y resguardos','icon':'file-earmark-pdf','description':'Consultar el reporte institucional PDF de evidencias.','route':'app_evidences_report_pdf','label':'Abrir reporte PDF'},
+        {'name':'Exportación de registros','icon':'filetype-csv','description':'Exportar el listado de evidencias a CSV.','route':'app_evidences_export_csv','label':'Exportar CSV'}
+      ] %}
+      {% for item in available %}
+      <div class="col-12 col-md-6 col-xl-4"><article class="gid-card"><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i><h2>{{ item.name }}</h2><p>{{ item.description }}</p><a class="btn btn-sm btn-primary" href="{{ path(item.route) }}">{{ item.label }} <span class="visually-hidden">de {{ item.name }}</span></a></article></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section aria-labelledby="gid-roadmap"><h2 id="gid-roadmap" class="h4 mb-3">Módulos de actuación docente</h2>
+    {% set pending = [
+      ['Planeación de área','Diseño curricular y referentes institucionales','AREA'],
+      ['Planes de mejoramiento','Diagnóstico, estrategia, seguimiento y valoración por asignatura y período','IMPROVEMENT'],
+      ['Proyectos transversales','Planeación, avance, productos y evaluación','PROJECT'],
+      ['Experiencias significativas','Planeación, implementación, evaluación y sistematización','EXPERIENCE'],
+      ['Incidencias','Registros positivos y negativos','INCIDENT'],
+      ['Convivencia I, II y III','Protocolos y rutas de atención','COEXISTENCE'],
+      ['Dirección de grupo','Gestión integral del grupo','GROUP'],
+      ['Casos críticos','Seguimiento individual protegido','CRITICAL'],
+      ['Estadísticas e informes avanzados','Indicadores y seguimiento','ANALYTICS'], ['Comunicación familiar','Acuerdos y seguimiento','FAMILY'], ['Seguimiento académico','Actuaciones e historial','ACADEMIC'], ['Gestión ambiental docente','Actuaciones ambientales e historial','ENVIRONMENT']
+    ] %}
+    <div class="row g-3">{% for item in pending %}
+      <div class="col-12 col-md-6 col-xl-4"><article class="gid-card"><h2>{{ item[0] }}</h2><p>{{ item[1] }}</p>{% if item[2] is defined %}{% if item[2] == 'AREA' %}<a class="btn btn-primary btn-sm" href="{{ path('app_gid_area') }}">Abrir planeación</a><span class="badge text-bg-light">Revisiones curriculares</span>{% elseif is_granted('ROLE_TEACHER') %}<a class="btn btn-primary btn-sm" href="{{ path('app_gid_module',{category:item[2]}) }}">Abrir registros</a><span class="badge text-bg-light">Registro e historial</span>{% else %}<a class="btn btn-outline-secondary btn-sm" href="{{ path('app_gid_access') }}">Consultar acceso docente</a>{% endif %}{% else %}<span class="badge text-bg-warning">Implementación pendiente</span>{% endif %}</article></div>
+    {% endfor %}</div>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'platform/base.html.twig' %}
+{% block platform_body %}
+<section class="prica-platform__hero">
+  <div>
+    <div class="prica-platform__eyebrow">Aprovisionamiento</div>
+    <h1 class="prica-platform__title">Alta de tenant</h1>
+    <p class="prica-platform__subtitle">Paso inicial del onboarding SaaS. La instituci&oacute;n, identidad digital y administrador institucional se completan despu&eacute;s de crear el tenant.</p>
+  </div>
+  <a class="prica-btn prica-btn--secondary" href="{{ path('app_platform') }}">Volver</a>
+</section>
+<div class="prica-card">
+<form method="post">
+  <input type="hidden" name="_token" value="{{ csrf_token('platform_tenant_new') }}">
+  <div class="prica-form-grid">
+    <div class="prica-field"><label for="tenant-name">Nombre</label><input id="tenant-name" name="name" required maxlength="180" autocomplete="organization"></div>
+    <div class="prica-field"><label for="tenant-slug">Slug</label><input id="tenant-slug" name="slug" required maxlength="80" pattern="[a-z0-9][a-z0-9-]*" aria-describedby="slug-help"><small id="slug-help">Min&uacute;sculas, n&uacute;meros y guiones.</small></div>
+    <div class="prica-field"><label for="tenant-plan">Plan</label><select id="tenant-plan" name="plan_code"><option value="BASIC">BASIC</option><option value="PRO">PRO</option><option value="ENTERPRISE">ENTERPRISE</option></select></div>
+  </div>
+  <p class="prica-muted">La creaci&oacute;n es una escritura de negocio. Ejec&uacute;tela &uacute;nicamente dentro de un ciclo E2E o aprovisionamiento autorizado.</p>
+  <button class="prica-btn" type="submit">Crear tenant</button>
+</form>
+</div>
+{% endblock %}

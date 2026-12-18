@@ -5,14 +5,17 @@ security:
 
   providers:
     users:
-      entity:
-        class: App\Identity\Infrastructure\Persistence\Doctrine\Entity\User
-        property: email
+      id: App\Security\InstitutionalUserProvider
 
   firewalls:
     dev:
       pattern: ^/(_(profiler|wdt)|css|images|js)/
       security: false
+    academic_circuit:
+      pattern: ^/api/v1/academic-circuit/
+      lazy: true
+      provider: users
+      context: main
     api:
       pattern: ^/api/
       stateless: true

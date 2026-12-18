@@ -36,6 +36,18 @@ final readonly class TestDatabaseCredentials
         $this->password = $password;
     }
 
+    public static function fromConnection(MariaDBConnection $connection): self
+    {
+        $database = $connection->database();
+        $username = $connection->username();
+        $password = $connection->password();
+        if ($database === '' || $username === '' || $password === '') {
+            throw new \InvalidArgumentException('Empty test credentials.');
+        }
+
+        return new self($database, $username, $password);
+    }
+
     public static function generate(
         string $prefix = 'prica'
     ): self {

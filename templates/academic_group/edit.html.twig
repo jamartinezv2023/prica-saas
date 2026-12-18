@@ -1,0 +1,149 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Editar {{ group.code }} | PRICA{% endblock %}
+
+{% block body %}
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Panel</a></li>
+        <li class="breadcrumb-item"><a href="{{ path('app_academic') }}">Académico</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Editar grupo</li>
+    </ol>
+</nav>
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="text-uppercase small fw-semibold text-primary mb-1">
+                Gestión académica
+            </div>
+            <h1 class="h2 mb-1">Editar grupo {{ group.code }}</h1>
+            <p class="text-body-secondary mb-0">
+                El año, grado y jornada forman parte del contexto del grupo.
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary" href="{{ path('app_academic_groups') }}">
+            Volver
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <form
+                method="post"
+                action="{{ path('app_academic_group_update', {id: group.id}) }}"
+                class="row g-3"
+            >
+                <input
+                    type="hidden"
+                    name="_token"
+                    value="{{ csrf_token('academic_group_update_' ~ group.id) }}"
+                >
+
+                <div class="col-md-4">
+                    <label class="form-label" for="academic_year_id">Año lectivo</label>
+                    <select class="form-select" id="academic_year_id" name="academic_year_id" required>
+                        {% for year in academic_years %}
+                            <option
+                                value="{{ year.id }}"
+                                {{ year.id == group.academicYear.id ? 'selected' : '' }}
+                            >
+                                {{ year.year }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label" for="academic_grade_id">Grado</label>
+                    <select class="form-select" id="academic_grade_id" name="academic_grade_id" required>
+                        {% for grade in academic_grades %}
+                            <option
+                                value="{{ grade.id }}"
+                                {{ grade.id == group.academicGrade.id ? 'selected' : '' }}
+                            >
+                                {{ grade.name }} ({{ grade.code }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label" for="school_shift_id">Jornada</label>
+                    <select class="form-select" id="school_shift_id" name="school_shift_id" required>
+                        {% for shift in school_shifts %}
+                            <option
+                                value="{{ shift.id }}"
+                                {{ shift.id == group.schoolShift.id ? 'selected' : '' }}
+                            >
+                                {{ shift.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label" for="code">Código</label>
+                    <input
+                        class="form-control"
+                        id="code"
+                        name="code"
+                        maxlength="30"
+                        value="{{ group.code }}"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="name">Nombre</label>
+                    <input
+                        class="form-control"
+                        id="name"
+                        name="name"
+                        maxlength="80"
+                        value="{{ group.name }}"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label" for="active">Estado</label>
+                    <select class="form-select" id="active" name="active">
+                        <option value="1" {{ group.active ? 'selected' : '' }}>Activo</option>
+                        <option value="0" {{ not group.active ? 'selected' : '' }}>Inactivo</option>
+                    </select>
+                </div>
+
+                <div class="col-12 d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary" type="submit">
+                        Guardar cambios
+                    </button>
+                    <a
+                        class="btn btn-outline-success"
+                        href="{{ path('app_academic_group_import', {id: group.id}) }}"
+                    >
+                        Importar estudiantes
+                    </a>
+                </div>
+            </form>
+
+            <hr class="my-4">
+
+            <form
+                method="post"
+                action="{{ path('app_academic_group_delete', {id: group.id}) }}"
+                onsubmit="return confirm('¿Eliminar este grupo? Esta acción solo se permite si no tiene matrículas ni asignaciones docentes.');"
+            >
+                <input
+                    type="hidden"
+                    name="_token"
+                    value="{{ csrf_token('academic_group_delete_' ~ group.id) }}"
+                >
+                <button class="btn btn-outline-danger" type="submit">
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>
+                    Eliminar grupo
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

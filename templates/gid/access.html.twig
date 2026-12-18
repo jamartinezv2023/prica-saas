@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+{% block title %}Mi acceso docente | PRICA{% endblock %}
+{% block body %}
+<div class="container py-4" data-prica-circuit>
+  <section class="prica-circuit-heading"><div><h1 class="h2">Mi acceso docente</h1><p class="mb-0">{{ email }}</p></div>{% if teacher %}<a class="btn btn-primary" href="{{ path('app_gid_workspace') }}">Escritorio docente</a>{% endif %}</section>
+  <section class="card p-4 mb-4"><h2 class="h5">Contexto y permisos</h2>
+  <p>Docencia: <strong>{{ teacher ? 'Habilitada' : 'No habilitada' }}</strong> · Historia pedagógica: <strong>{{ reader ? 'Habilitada' : 'No habilitada' }}</strong></p>
+  <p>{{ valid }} asignaciones vigentes</p><ul class="mb-2">{% for row in rows %}<li>{{ row.institution }} · {{ row.campus }} · {{ row.year }} · {{ row.group }} — {{ row.subject }} — {{ row.valid ? 'Vigente' : 'No vigente' }}</li>{% else %}<li>Sin asignaciones.</li>{% endfor %}</ul>
+  <details><summary>Roles de la cuenta</summary>{{ roles|join(', ') }}</details></section>
+  {% if teacher and valid %}
+  <h2 class="h4">Circuito docente</h2><div class="row g-3 mb-4">
+    {% set modules = {'IMPROVEMENT':'Mejoramiento','PROJECT':'Proyectos transversales','EXPERIENCE':'Experiencias significativas','ACADEMIC':'Seguimiento académico','ENVIRONMENT':'Actividad ambiental','GROUP':'Dirección de grupo','INCIDENT':'Incidencias','COEXISTENCE':'Convivencia escolar','CRITICAL':'Casos críticos','FAMILY':'Comunicación familiar','ANALYTICS':'Estadísticas'} %}
+    {% for code,label in modules %}<div class="col-12 col-md-6 col-xl-4"><a class="prica-circuit-tile" href="{{ path('app_gid_module',{category:code}) }}">{{ label }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>{% endfor %}
+    {% for item in [{'route':'app_gid_area','label':'Planeación de área'},{'route':'app_gid_plans','label':'Planes de aula y seguimiento semanal'},{'route':'app_evidences','label':'Evidencias y soportes'}] %}<div class="col-12 col-md-6 col-xl-4"><a class="prica-circuit-tile" href="{{ path(item.route) }}">{{ item.label }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>{% endfor %}
+  </div>{% else %}<p class="alert alert-info">Para registrar actuaciones necesita permiso docente y asignación vigente.</p>{% endif %}
+  {% if reader and valid %}<div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary" href="{{ path('app_inclusion_piar') }}">Inclusión / PIAR</a><a class="btn btn-outline-primary" href="{{ path('app_pedagogical_history') }}">Historia pedagógica</a></div>{% endif %}
+  {% if is_granted('ROLE_ADMIN') %}<p class="mt-3"><a href="{{ path('app_iam_users') }}">Administrar usuarios y permisos</a></p>{% endif %}
+</div>
+{% endblock %}

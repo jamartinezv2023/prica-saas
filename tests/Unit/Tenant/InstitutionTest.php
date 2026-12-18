@@ -98,6 +98,125 @@ final class InstitutionTest extends TestCase
         );
     }
 
+    public function testInstitutionMasterDefaults(): void
+    {
+        $institution = new Institution(
+            $this->createTenant(),
+            'Institution Master'
+        );
+
+        self::assertNull($institution->territorialEntity());
+        self::assertSame(
+            'UNVERIFIED',
+            $institution->registryStatus()
+        );
+        self::assertSame([], $institution->sourceMetadata());
+    }
+
+    public function testAllowsInstitutionMasterRegistryData(): void
+    {
+        $institution = new Institution(
+            $this->createTenant(),
+            'Institution Master'
+        );
+
+        $institution->changeTerritorialEntity(
+            '  Palmira  '
+        );
+        $institution->changeRegistryStatus('VERIFIED');
+
+        $metadata = [
+            'source' => 'registry',
+            'externalId' => 'ABC-123',
+        ];
+
+        $institution->changeSourceMetadata($metadata);
+
+        self::assertSame(
+            'Palmira',
+            $institution->territorialEntity()
+        );
+        self::assertSame(
+            'VERIFIED',
+            $institution->registryStatus()
+        );
+        self::assertSame(
+            $metadata,
+            $institution->sourceMetadata()
+        );
+    }
+
+    public function testAllowsClearingTerritorialEntity(): void
+    {
+        $institution = new Institution(
+            $this->createTenant(),
+            'Institution Master'
+        );
+
+        $institution->changeTerritorialEntity(
+            'Valle del Cauca'
+        );
+        $institution->changeTerritorialEntity('   ');
+
+        self::assertNull(
+            $institution->territorialEntity()
+        );
+    }
+
+    public function testAllowsReviewRequiredRegistryStatus(): void
+    {
+        $institution = new Institution(
+            $this->createTenant(),
+            'Institution Master'
+        );
+
+        $institution->changeRegistryStatus(
+            'REVIEW_REQUIRED'
+        );
+
+        self::assertSame(
+            'REVIEW_REQUIRED',
+            $institution->registryStatus()
+        );
+    }
+
+    public function testRejectsInvalidRegistryStatus(): void
+    {
+        $institution = new Institution(
+            $this->createTenant(),
+            'Institution Master'
+        );
+
+        $this->expectException(
+            \InvalidArgumentException::class
+        );
+
+        $institution->changeRegistryStatus('ACTIVE');
+    }
+
+    public function testRegistryStatusDoesNotChangeTenantOperationalStatus(): void
+    {
+        $tenant = $this->createTenant();
+
+        $institution = new Institution(
+            $tenant,
+            'Institution Master'
+        );
+
+        $before = $tenant->status();
+
+        $institution->changeRegistryStatus('VERIFIED');
+
+        self::assertSame(
+            $before,
+            $tenant->status()
+        );
+
+        self::assertSame(
+            'VERIFIED',
+            $institution->registryStatus()
+        );
+    }
     private function createTenant(): Tenant
     {
         return new Tenant(

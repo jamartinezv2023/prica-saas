@@ -53,7 +53,9 @@ try {
         false
     );
 
+    \App\Tests\Support\Database\IsolatedDatabaseLease::selected();
     $kernel->boot();
+    \App\Tests\Support\Database\EffectiveDatabaseGuard::assertKernel($kernel);
 
     $container = $kernel->getContainer();
 

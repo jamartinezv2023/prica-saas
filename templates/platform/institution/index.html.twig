@@ -1,0 +1,501 @@
+{% extends 'platform/base.html.twig' %}
+
+{% block title %}Instituciones · Administración general{% endblock %}
+
+{% block platform_body %}
+<style>
+/* PRICA COM-2026-06-B5: scoped institutional directory styles */
+.prica-institution-directory .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    margin-top: 1.25rem;
+}
+.prica-institution-directory .form-row {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.4rem;
+    position: relative;
+}
+.prica-institution-directory .form-row > label {
+    font-weight: 650;
+    color: #243746;
+}
+.prica-institution-directory .form-row > input,
+.prica-institution-directory .form-row > select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #879aaa;
+    border-radius: 0.65rem;
+    background: #fff;
+    color: #172b3a;
+    font: inherit;
+}
+.prica-institution-directory .form-row > input:focus-visible,
+.prica-institution-directory .form-row > select:focus-visible,
+.prica-institution-directory .form-actions a:focus-visible,
+.prica-institution-directory .form-actions button:focus-visible,
+.prica-institution-directory .table-responsive a:focus-visible {
+    outline: 3px solid #1565c0;
+    outline-offset: 2px;
+}
+.prica-institution-directory .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+.prica-institution-directory .form-actions button {
+    min-height: 2.75rem;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid #174e72;
+    border-radius: 0.65rem;
+    background: #174e72;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.prica-institution-directory .form-actions a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0.5rem 0.85rem;
+    border-radius: 0.65rem;
+}
+.prica-institution-directory .table-responsive {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.prica-institution-directory .table-responsive > table {
+    width: 100%;
+    min-width: 1560px;
+    border-collapse: collapse;
+}
+.prica-institution-directory .table-responsive th,
+.prica-institution-directory .table-responsive td {
+    padding: 0.8rem 0.9rem;
+    border-bottom: 1px solid #dce5eb;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.prica-institution-directory .table-responsive th {
+    white-space: nowrap;
+    font-weight: 700;
+    background: #edf4f7;
+}
+.prica-institution-directory .table-responsive td:nth-child(2),
+.prica-institution-directory .table-responsive td:nth-child(3),
+.prica-institution-directory .table-responsive td:nth-child(9) {
+    white-space: nowrap;
+}
+.prica-institution-directory .table-responsive tbody tr:nth-child(even) {
+    background: #f7fafb;
+}
+@media (max-width: 720px) {
+    .prica-institution-directory .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>
+<div class="prica-institution-directory">
+<section
+    class="card"
+    aria-labelledby="platform-institutions-heading"
+>
+    <header>
+        <h1 id="platform-institutions-heading">
+            Instituciones
+        </h1>
+
+        <p>
+            Administración general del registro institucional.
+            El estado registral es independiente del estado
+            operativo del tenant.
+        </p>
+    </header>
+
+    <form
+        method="get"
+        action="{{ path('app_platform_institution_index') }}"
+        aria-label="Filtros de instituciones" class="prica-institution-filters"
+    >
+        <div class="form-grid">
+            <div class="form-row">
+                <label for="institution_q">
+                    Buscar
+                </label>
+                <input
+                    id="institution_q"
+                    autocomplete="off"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="institution_suggestions"
+                    name="q"
+                    type="search"
+                    value="{{ filters.q }}"
+                    placeholder="Nombre, NIT o código DANE"
+                >
+                            <div id="institution_suggestions" role="listbox" aria-label="Instituciones sugeridas" hidden></div>
+                <p id="institution_suggestions_status" role="status" aria-live="polite"></p>
+</div>
+
+            <div class="form-row">
+                <label for="institution_tenant">
+                    Tenant
+                </label>
+                <select
+                    id="institution_tenant"
+                    name="tenant"
+                >
+                    <option value="">
+                        Todos
+                    </option>
+
+                    {% for tenant in tenants %}
+                        <option
+                            value="{{ tenant.id }}"
+                            {% if filters.tenant == tenant.id %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ tenant.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="institution_registry_status">
+                    Estado registral
+                </label>
+                <select
+                    id="institution_registry_status"
+                    name="registryStatus"
+                >
+                    <option value="">
+                        Todos
+                    </option>
+
+                    <option
+                        value="UNVERIFIED"
+                        {% if filters.registryStatus == 'UNVERIFIED' %}
+                            selected
+                        {% endif %}
+                    >
+                        No verificada
+                    </option>
+
+                    <option
+                        value="VERIFIED"
+                        {% if filters.registryStatus == 'VERIFIED' %}
+                            selected
+                        {% endif %}
+                    >
+                        Verificada
+                    </option>
+
+                    <option
+                        value="REVIEW_REQUIRED"
+                        {% if filters.registryStatus == 'REVIEW_REQUIRED' %}
+                            selected
+                        {% endif %}
+                    >
+                        Requiere revisión
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="institution_territorial_entity">
+                    Entidad territorial
+                </label>
+                <input
+                    id="institution_territorial_entity"
+                    name="territorialEntity"
+                    type="text"
+                    value="{{ filters.territorialEntity }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="institution_department">
+                    Departamento
+                </label>
+                <input
+                    id="institution_department"
+                    name="department"
+                    type="text"
+                    value="{{ filters.department }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="institution_municipality">
+                    Municipio
+                </label>
+                <input
+                    id="institution_municipality"
+                    name="municipality"
+                    type="text"
+                    value="{{ filters.municipality }}"
+                >
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">
+                Filtrar
+            </button>
+
+            <a href="{{ path('app_platform_institution_index') }}">
+                Limpiar filtros
+            </a>
+        </div>
+    </form>
+</section>
+
+<section
+    class="card"
+    aria-labelledby="platform-institutions-results"
+>
+    <h2 id="platform-institutions-results">
+        Resultados
+    </h2>
+
+    <p aria-live="polite">
+        {{ total }} institución{% if total != 1 %}es{% endif %}
+        encontrada{% if total != 1 %}s{% endif %}.
+    </p>
+
+    {% if institutions|length > 0 %}
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de instituciones; desplácese horizontalmente para consultar todas las columnas">
+            <table>
+                <caption>
+                    Instituciones registradas en PRICA
+                </caption>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Institución</th>
+                        <th scope="col">NIT</th>
+                        <th scope="col">DANE</th>
+                        <th scope="col">Tenant</th>
+                        <th scope="col">Entidad territorial</th>
+                        <th scope="col">Departamento</th>
+                        <th scope="col">Municipio</th>
+                        <th scope="col">Estado registral</th>
+                        <th scope="col">Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% set registryLabels = {
+                        'UNVERIFIED': 'No verificada',
+                        'VERIFIED': 'Verificada',
+                        'REVIEW_REQUIRED': 'Requiere revisión'
+                    } %}
+
+                    {% for institution in institutions %}
+                        <tr>
+                            <td>
+                                {{ institution.legalName }}
+                            </td>
+                            <td>
+                                {{ institution.nit ?: '—' }}
+                            </td>
+                            <td>
+                                {{ institution.daneCode ?: '—' }}
+                            </td>
+                            <td>
+                                {{ institution.tenant.name }}
+                            </td>
+                            <td>
+                                {{ institution.territorialEntity ?: '—' }}
+                            </td>
+                            <td>
+                                {{ institution.department ?: '—' }}
+                            </td>
+                            <td>
+                                {{ institution.municipality ?: '—' }}
+                            </td>
+                            <td>
+                                <span
+                                    class="badge"
+                                    aria-label="Estado registral"
+                                >
+                                    {{ registryLabels[
+                                        institution.registryStatus
+                                    ] ?? institution.registryStatus }}
+                                </span>
+                            </td>
+                            <td>
+                                <a
+                                    href="{{ path(
+                                        'app_platform_institution_show',
+                                        {'id': institution.id}
+                                    ) }}"
+                                >
+                                    Administrar
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p role="status">
+            No hay instituciones que coincidan con los filtros.
+        </p>
+    {% endif %}
+
+    {% if pages > 1 %}
+        <nav aria-label="Paginación de instituciones">
+            <p>
+                Página {{ page }} de {{ pages }}
+            </p>
+
+            {% set queryBase = {
+                q: filters.q,
+                tenant: filters.tenant,
+                registryStatus: filters.registryStatus,
+                territorialEntity: filters.territorialEntity,
+                department: filters.department,
+                municipality: filters.municipality
+            } %}
+
+            {% if page > 1 %}
+                <a
+                    rel="prev"
+                    href="{{ path(
+                        'app_platform_institution_index',
+                        queryBase|merge({'page': page - 1})
+                    ) }}"
+                >
+                    Anterior
+                </a>
+            {% endif %}
+
+            <span aria-current="page">
+                {{ page }}
+            </span>
+
+            {% if page < pages %}
+                <a
+                    rel="next"
+                    href="{{ path(
+                        'app_platform_institution_index',
+                        queryBase|merge({'page': page + 1})
+                    ) }}"
+                >
+                    Siguiente
+                </a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
+<script>
+(() => {
+  'use strict';
+  const input = document.getElementById('institution_q');
+  const list = document.getElementById('institution_suggestions');
+  const status = document.getElementById('institution_suggestions_status');
+  if (!input || !list || !status) return;
+  const endpoint = {{ path('app_platform_institution_search')|json_encode|raw }};
+  let controller = null;
+  let timer = null;
+  let options = [];
+  let active = -1;
+  const close = () => {
+    list.hidden = true;
+    list.replaceChildren();
+    options = [];
+    active = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  };
+  const highlight = (index) => {
+    active = index;
+    options.forEach((option, i) => option.setAttribute('aria-selected', String(i === active)));
+    if (active >= 0) {
+      input.setAttribute('aria-activedescendant', options[active].id);
+      options[active].scrollIntoView({ block: 'nearest' });
+    } else input.removeAttribute('aria-activedescendant');
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    if (controller) controller.abort();
+    close();
+    status.textContent = '';
+    const q = input.value.trim();
+    if (q.length < 2 || q.length > 100) return;
+    timer = setTimeout(async () => {
+      controller = new AbortController();
+      const signal = controller.signal;
+      try {
+        const url = new URL(endpoint, window.location.origin);
+        url.searchParams.set('q', q);
+        const response = await fetch(url, { signal, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (signal.aborted || input.value.trim() !== q) return;
+        close();
+        for (const result of (Array.isArray(data.results) ? data.results.slice(0, 12) : [])) {
+          if (typeof result.url !== 'string' || !result.url.startsWith('/platform/institutions/')) continue;
+          const option = document.createElement('div');
+          option.id = 'institution_suggestion_' + options.length;
+          option.setAttribute('role', 'option');
+          option.setAttribute('aria-selected', 'false');
+          option.tabIndex = -1;
+          option.style.cssText = 'padding:.65rem;border-bottom:1px solid #dce5ef;cursor:pointer';
+          const name = document.createElement('strong');
+          name.textContent = result.name || 'Institución';
+          const meta = document.createElement('div');
+          meta.textContent = [result.municipality, result.department, result.dane ? 'DANE: ' + result.dane : null].filter(Boolean).join(' Â· ');
+          option.append(name, meta);
+          option.addEventListener('mousedown', (event) => event.preventDefault());
+          option.addEventListener('click', () => { window.location.assign(result.url); });
+          option.dataset.url = result.url;
+          list.append(option);
+          options.push(option);
+        }
+        if (options.length) {
+          list.hidden = false;
+          list.style.cssText = 'border:1px solid #cbd5e1;border-radius:.5rem;max-height:18rem;overflow:auto;background:#fff';
+          input.setAttribute('aria-expanded', 'true');
+        }
+        status.textContent = options.length + ' instituciones sugeridas. Use flechas y Enter para seleccionar.';
+      } catch (error) {
+        if (error.name !== 'AbortError') status.textContent = 'No fue posible obtener sugerencias. Puede utilizar Filtrar.';
+      }
+    }, 300);
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { close(); return; }
+    if (!options.length) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      highlight((active + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length);
+    } else if (event.key === 'Enter' && active >= 0) {
+      event.preventDefault();
+      window.location.assign(options[active].dataset.url);
+    }
+  });
+  input.addEventListener('blur', () => { setTimeout(close, 150); });
+})();
+</script>
+</div>
+{% endblock %}

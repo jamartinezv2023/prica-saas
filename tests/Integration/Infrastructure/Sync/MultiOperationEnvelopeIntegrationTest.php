@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Sync;
 
-use App\Tests\Support\Database\CommandRunner;
 use App\Tests\Support\Database\DatabaseIntegrationTestCase;
 
 final class MultiOperationEnvelopeIntegrationTest extends
@@ -16,7 +15,7 @@ final class MultiOperationEnvelopeIntegrationTest extends
             'prica_sync_multi_envelope'
         );
 
-        $runner = new CommandRunner();
+        $runner = $context->executor();
 
         $result = $runner->run(
             [

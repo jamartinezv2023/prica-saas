@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ plan ? 'Editar plan' : 'Crear plan' }} | PRICA{% endblock %}
+{% block body %}
+<main data-prica-circuit class="container py-4"><h1>{{ plan ? 'Editar plan' : 'Crear plan' }}</h1>
+{% for message in app.flashes('error') %}<p role="alert">{{ message }}</p>{% endfor %}
+{% if plan or assignments|length %}<form method="post">
+<input type="hidden" name="_token" value="{{ csrf_token(plan ? 'gid_plan_edit_' ~ plan.id.toRfc4122 : 'gid_plan_create') }}">
+{% if plan %}<input type="hidden" name="version" value="{{ plan.version }}">{% else %}
+<label>Asignación docente <select name="assignment_id" required>{% for a in assignments %}<option value="{{ a.id.toRfc4122 }}">{{ a.academicGroup.campus.institution.legalName }} · {{ a.academicGroup.campus.name }} · {{ a.academicGroup.schoolShift.name }} · {{ a.academicGroup.name }} · {{ a.academicYear.year }} — {{ a.subject.name }}</option>{% endfor %}</select></label>{% endif %}
+<label>Título <input name="title" maxlength="180" required value="{{ plan ? plan.title : '' }}"></label>
+<label>Objetivos <textarea data-prica-rich name="objectives" required>{{ plan ? plan.objectives : '' }}</textarea></label>
+<label>Actividades <textarea data-prica-rich name="activities" required>{{ plan ? plan.activities : '' }}</textarea></label>
+<label>Evaluación <textarea data-prica-rich name="assessment">{{ plan ? plan.assessment : '' }}</textarea></label>
+<button type="submit">Guardar</button>
+</form>{% else %}<p role="status">No tiene asignaciones vigentes para crear un plan. <a href="{{ path('app_gid_access') }}">Consultar acceso docente</a>.</p>{% endif %}<a href="{{ path('app_gid_plans') }}">Volver</a></main>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+{% block title %}Inclusion / PIAR | PRICA{% endblock %}
+{% block body %}
+<main data-prica-circuit class="container-fluid py-4 px-4 px-xl-5">
+    <div class="mb-4">
+        <div class="text-uppercase small fw-semibold text-primary mb-1">Seguimiento integral</div>
+        <h1 class="h2 mb-1">Inclusion / PIAR</h1>
+        <p class="text-body-secondary mb-0">
+            Registro pedagogico de barreras y ajustes razonables, aislado por institucion y estudiante.
+        </p>
+    </div>
+
+    <section class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h5">Seleccionar estudiante</h2>
+            <form method="get" action="{{ path('app_inclusion_piar') }}" class="row g-3">
+                <div class="col-md-6">
+                    <label for="group_id" class="form-label">Grupo</label>
+                    <select id="group_id" name="group_id" class="form-select" onchange="this.form.elements.student_id.value = ''; this.form.submit()">
+                        <option value="">Seleccione...</option>
+                        {% for group in groups %}
+                            <option value="{{ group.id }}" {{ selectedGroupId == group.id ? 'selected' : '' }}>
+                                {{ group.code }} - {{ group.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="student_id" class="form-label">Estudiante</label>
+                    <select id="student_id" name="student_id" class="form-select" onchange="this.form.submit()" {{ selectedGroupId ? '' : 'disabled' }}>
+                        <option value="">Seleccione...</option>
+                        {% for student in students %}
+                            <option value="{{ student.id }}" {{ selectedStudentId == student.id ? 'selected' : '' }}>
+                                {{ student.name }} - {{ student.code }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <noscript><button class="btn btn-primary" type="submit">Consultar</button></noscript>
+            </form>
+        </div>
+    </section>
+
+    {% if selectedStudentId %}
+    <div class="row g-4">
+        <section class="col-lg-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h2 class="h5">Nuevo registro para {{ selectedStudentName }}</h2>
+                <form method="post" action="{{ path('app_inclusion_piar', {group_id: selectedGroupId, student_id: selectedStudentId}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('piar_register_' ~ selectedStudentId) }}">
+                    <input type="hidden" name="group_id" value="{{ selectedGroupId }}">
+                    <input type="hidden" name="student_id" value="{{ selectedStudentId }}">
+                    <div class="mb-3"><label class="form-label" for="title">Titulo pedagogico</label><input class="form-control" id="title" name="title" maxlength="180" value="{{ submitted.title|default('') }}" required></div>
+                    <div class="mb-3"><label class="form-label" for="barrier">Barrera identificada</label><textarea data-prica-rich class="form-control" id="barrier" name="barrier" rows="4" maxlength="2000" required>{{ submitted.barrier|default('') }}</textarea></div>
+                    <div class="mb-3"><label class="form-label" for="adjustment">Ajuste razonable</label><textarea data-prica-rich class="form-control" id="adjustment" name="adjustment" rows="4" maxlength="4000" required>{{ submitted.adjustment|default('') }}</textarea></div>
+                    <div class="mb-3"><label class="form-label" for="responsible">Responsable</label><input class="form-control" id="responsible" name="responsible" maxlength="180" value="{{ submitted.responsible|default('') }}" required></div>
+                    <div class="mb-3"><label class="form-label" for="valid_until">Vigencia hasta</label><input class="form-control" type="date" id="valid_until" name="valid_until" value="{{ submitted.valid_until|default('') }}"></div>
+                    <fieldset class="border rounded p-3 mb-3"><legend class="h5">Planeación y seguimiento de los ajustes</legend>
+                    <p class="form-text">Complete según el contexto pedagógico. Evite datos clínicos innecesarios. Los campos amplían el registro, no reemplazan el instrumento institucional de PIAR.</p>
+                    {% for key,label in additionalFields %}
+                    <div class="mb-3"><label class="form-label" for="piar-{{ key }}">{{ label }}</label><textarea data-prica-rich class="form-control" id="piar-{{ key }}" name="{{ key }}" rows="3" maxlength="1500">{{ submitted[key]|default('') }}</textarea></div>
+                    {% endfor %}
+                    </fieldset>
+                    <button class="btn btn-primary" type="submit">Guardar registro PIAR</button>
+                </form>
+            </div></div>
+        </section>
+        <section class="col-lg-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h2 class="h5">Historia PIAR</h2>
+                {% if selectedStudentId %}<a class="btn btn-outline-primary btn-sm mb-3" href="{{ path('app_pedagogical_history', {group_id:selectedGroupId, student_id:selectedStudentId}) }}">Consultar historia pedagógica</a>{% endif %}
+                {% for record in records %}
+                    <article class="border rounded p-3 mb-3">
+                        <h3 class="h6" id="tracking-{{ record.id }}" data-tracking-id="{{ record.id }}">{{ record.title }}</h3>
+                        <div class="small text-body-secondary mb-2">{{ record.occurredAt|date('Y-m-d H:i') }}</div>
+                        <div class="prica-rich-output">{{ record.content|experience_rich }}</div>
+                    </article>
+                {% else %}
+                    <p class="text-body-secondary">No hay registros PIAR para este estudiante.</p>
+                {% endfor %}
+            </div></div>
+        </section>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

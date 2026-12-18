@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == "bin/console" ]]; then
+    shift
+    exec "${PRICA_QA_PHP:?}" tests/Support/Database/isolated-console.php "$@"
+fi
+exec "${PRICA_QA_PHP:?}" "$@"

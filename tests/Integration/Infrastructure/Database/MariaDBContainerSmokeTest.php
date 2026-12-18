@@ -4,54 +4,22 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Database;
 
-use PDO;
 use PDOStatement;
 use PHPUnit\Framework\TestCase;
-use Testcontainers\Modules\MariaDBContainer;
-use Testcontainers\Wait\WaitForHostPort;
+use App\Tests\Support\Database\IntegrationDatabaseContext;
+use App\Tests\Support\Database\EffectiveDatabaseGuard;
+use App\Tests\Support\Database\IsolatedDatabaseLease;
+use Doctrine\DBAL\DriverManager;
 
 final class MariaDBContainerSmokeTest extends TestCase
 {
     public function testStartsConnectsAndPersistsTemporaryData(): void
     {
-        $database = 'prica_test';
-        $username = 'prica_test';
-        $password = 'prica_test_password';
-
-        /*
-         * MariaDBContainer recibe únicamente la versión.
-         *
-         * WaitForHostPort reemplaza la espera interna basada en
-         * mariadb-admin y evita timeouts intermitentes durante la
-         * inicialización del entrypoint de MariaDB.
-         */
-        $container = (new MariaDBContainer(
-            '10.11'
-        ))
-            ->withMariaDBDatabase($database)
-            ->withMariaDBUser(
-                $username,
-                $password
-            )
-            ->withWait(
-                new WaitForHostPort()
-            )
-            ->start();
-
+        $context = IntegrationDatabaseContext::start('prica_smoke');
         try {
-            $host = $container->getHost();
-            $port = $container->getFirstMappedPort();
-
-            self::assertNotSame('', $host);
-            self::assertGreaterThan(0, $port);
-
-            $pdo = $this->connectWithRetry(
-                $host,
-                $port,
-                $database,
-                $username,
-                $password
-            );
+            $pdo = $context->pdo();
+            self::assertNotSame('', $context->connection()->host());
+            self::assertGreaterThan(0, $context->connection()->port());
 
             $versionStatement = $pdo->query(
                 'SELECT VERSION()'
@@ -95,7 +63,7 @@ final class MariaDBContainerSmokeTest extends TestCase
             );
 
             $inserted = $insertStatement->execute([
-                'message' => 'PRICA Testcontainers operativo',
+                'message' => 'PRICA MariaDB aislada operativa',
             ]);
 
             self::assertTrue($inserted);
@@ -116,69 +84,51 @@ final class MariaDBContainerSmokeTest extends TestCase
             $message = $messageStatement->fetchColumn();
 
             self::assertSame(
-                'PRICA Testcontainers operativo',
+                'PRICA MariaDB aislada operativa',
                 $message
             );
+            // Positive lease and fail-closed dispatch are tested on a real server.
+            $environment = $context->symfonyEnvironment()->variables();
+            $this->assertRejected(fn () => $context->executor()->run(
+                ['php', '--version'], $environment
+            ));
+            $wrong = $environment;
+            $wrong['DATABASE_URL'] = 'mysql://invalid:invalid@127.0.0.1:3306/not_a_lab';
+            $this->assertRejected(fn () => $context->executor()->run(
+                ['php', 'bin/console', 'doctrine:migrations:status', '--env=test'], $wrong
+            ));
+            foreach (IsolatedDatabaseLease::all() as $lease) {
+                if ($lease->connection->database() !== $context->connection()->database()) {
+                    continue;
+                }
+                $wrongConnection = DriverManager::getConnection([
+                    'driver' => 'pdo_mysql', 'host' => '127.0.0.1', 'port' => 1,
+                    'dbname' => 'not_a_lab', 'user' => 'invalid', 'password' => 'invalid',
+                ]);
+                $this->assertRejected(static function () use ($wrongConnection, $lease): void {
+                    EffectiveDatabaseGuard::assertConnection($wrongConnection, $lease);
+                });
+                self::assertFalse($wrongConnection->isConnected());
+            }
+            $runner = $context->executor();
         } finally {
-            $container->stop();
+            $context->stop();
         }
+        $this->assertRejected(fn () => $runner->run(
+            ['php', 'bin/console', 'doctrine:migrations:status', '--env=test'], $environment
+        ));
     }
 
-    private function connectWithRetry(
-        string $host,
-        int $port,
-        string $database,
-        string $username,
-        string $password
-    ): PDO {
-        $deadline = microtime(true) + 120.0;
-        $lastException = null;
-
-        do {
-            try {
-                $pdo = new PDO(
-                    sprintf(
-                        'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-                        $host,
-                        $port,
-                        $database
-                    ),
-                    $username,
-                    $password,
-                    [
-                        PDO::ATTR_ERRMODE
-                            => PDO::ERRMODE_EXCEPTION,
-                        PDO::ATTR_DEFAULT_FETCH_MODE
-                            => PDO::FETCH_ASSOC,
-                        PDO::ATTR_EMULATE_PREPARES
-                            => false,
-                        PDO::ATTR_TIMEOUT
-                            => 5,
-                    ]
-                );
-
-                $statement = $pdo->query(
-                    'SELECT 1'
-                );
-
-                if ($statement instanceof PDOStatement) {
-                    return $pdo;
-                }
-            } catch (\PDOException $exception) {
-                $lastException = $exception;
-            }
-
-            usleep(500_000);
-        } while (microtime(true) < $deadline);
-
-        throw new \RuntimeException(
-            sprintf(
-                'MariaDB no estuvo disponible en %s:%d después de 120 segundos.',
-                $host,
-                $port
-            ),
-            0,
-            $lastException
-        );
+    private function assertRejected(callable $action): void
+    {
+        try {
+            $action();
+            self::fail('Expected authorization rejection.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame(
+                'Integration database destination is not verified.',
+                $exception->getMessage()
+            );
+        }
     }
 }

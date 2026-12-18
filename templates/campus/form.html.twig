@@ -1,0 +1,137 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ campus ? 'Editar sede' : 'Nueva sede' }} | PRICA{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/prica-crud.css') }}">
+{% endblock %}
+
+{% block body %}
+<main class="container-fluid py-4 px-4 px-xl-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-9">
+            <div class="mb-4">
+                <div class="text-uppercase small fw-semibold text-primary mb-1">
+                    Estructura institucional
+                </div>
+                <h1 class="h2 mb-1">
+                    {{ campus ? 'Editar sede' : 'Nueva sede' }}
+                </h1>
+                <p class="text-secondary mb-0">{{ institution.legalName }}</p>
+            </div>
+
+            {% for message in app.flashes('error') %}
+                <div class="alert alert-danger">{{ message }}</div>
+            {% endfor %}
+
+            <section class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-lg-5">
+                    <form
+                        method="post"
+                        action="{{
+                            campus
+                                ? path(form_action, {id: campus.id})
+                                : path(form_action)
+                        }}"
+                    >
+                        <input
+                            type="hidden"
+                            name="_token"
+                            value="{{
+                                csrf_token(
+                                    campus
+                                        ? 'campus_update_' ~ campus.id
+                                        : 'campus_create'
+                                )
+                            }}"
+                        >
+
+                        <div class="row g-4">
+                            <div class="col-12 col-lg-8">
+                                <label class="form-label" for="name">
+                                    Nombre de la sede *
+                                </label>
+                                <input
+                                    class="form-control"
+                                    id="name"
+                                    name="name"
+                                    maxlength="180"
+                                    required
+                                    value="{{ campus ? campus.name : '' }}"
+                                    placeholder="Ej. Sede Sagrada Familia"
+                                >
+                            </div>
+
+                            <div class="col-12 col-lg-4">
+                                <label class="form-label" for="dane_code">
+                                    Código DANE
+                                </label>
+                                <input
+                                    class="form-control"
+                                    id="dane_code"
+                                    name="dane_code"
+                                    maxlength="30"
+                                    value="{{ campus ? campus.daneCode : '' }}"
+                                >
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label" for="address">
+                                    Dirección
+                                </label>
+                                <input
+                                    class="form-control"
+                                    id="address"
+                                    name="address"
+                                    maxlength="220"
+                                    value="{{ campus ? campus.address : '' }}"
+                                >
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input
+                                        class="form-check-input"
+                                        id="active"
+                                        name="active"
+                                        value="1"
+                                        type="checkbox"
+                                        {% if campus is null or campus.active %}checked{% endif %}
+                                    >
+                                    <label class="form-check-label" for="active">
+                                        Sede activa
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <div class="mb-3">
+    <label for="territorial_zone" class="form-label">Zona territorial</label>
+    {% set current_zone = campus ? campus.territorialZone : 'UNSPECIFIED' %}
+    <select id="territorial_zone" name="territorial_zone" class="form-select" aria-describedby="territorial-zone-help">
+        <option value="UNSPECIFIED" {{ current_zone == 'UNSPECIFIED' ? 'selected' : '' }}>Sin verificar</option>
+        <option value="URBAN" {{ current_zone == 'URBAN' ? 'selected' : '' }}>Urbana</option>
+        <option value="RURAL" {{ current_zone == 'RURAL' ? 'selected' : '' }}>Rural</option>
+    </select>
+    <div id="territorial-zone-help" class="form-text">Clasifique la sede solo cuando exista evidencia institucional verificable.</div>
+</div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-4 pt-3 border-top">
+                            <button class="btn btn-primary" type="submit">
+                                <i class="bi bi-check2-circle me-1"></i>
+                                {{ campus ? 'Guardar cambios' : 'Crear sede' }}
+                            </button>
+                            <a class="btn btn-outline-secondary" href="{{ path('app_campuses') }}">
+                                Cancelar
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

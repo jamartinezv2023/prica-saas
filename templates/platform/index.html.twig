@@ -1,0 +1,109 @@
+{% extends 'platform/base.html.twig' %}
+{% block platform_body %}
+<section class="prica-platform__hero">
+  <div>
+    <div class="prica-platform__eyebrow">PRICA · Plataforma de Recursos Institucionales y Consultas Avanzadas</div>
+    <h1 class="prica-platform__title">Centro de Administración General</h1>
+    <p class="prica-platform__subtitle">Gobierno de tenants, instituciones, servicio e identidad digital con separaci&oacute;n expl&iacute;cita del workspace educativo.</p>
+  </div>
+  <a class="prica-btn" href="{{ path('app_platform_tenant_new') }}">Alta de tenant</a>
+</section>
+
+<section class="prica-grid" aria-label="Resumen de estados">
+  {% for state in ['TRIAL','ACTIVE','SUSPENDED','CANCELLED'] %}
+    <article class="prica-card">
+      <div class="prica-platform__eyebrow">{{ state }}</div>
+      <div class="prica-metric">{{ status_counts[state]|default(0) }}</div>
+    </article>
+  {% endfor %}
+</section>
+
+<section class="prica-card prica-section" aria-labelledby="tenant-search-heading">
+  <h2 id="tenant-search-heading">Buscar tenant existente</h2>
+  <p class="prica-muted">Escriba al menos dos caracteres del nombre o slug. Los resultados son solo para superadministradores.</p>
+  <div class="prica-field">
+    <label for="platform-tenant-search">Nombre o slug del tenant</label>
+    <input id="platform-tenant-search" type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="platform-tenant-results" aria-describedby="platform-tenant-search-status">
+  </div>
+  <p id="platform-tenant-search-status" class="prica-muted" role="status" aria-live="polite"></p>
+  <ul id="platform-tenant-results" aria-label="Coincidencias de tenants"></ul>
+</section>
+<script>
+(function () {
+  'use strict';
+  const input = document.getElementById('platform-tenant-search');
+  const list = document.getElementById('platform-tenant-results');
+  const status = document.getElementById('platform-tenant-search-status');
+  const endpoint = {{ path('app_platform_tenant_search')|json_encode|raw }};
+  let timer = null;
+  let controller = null;
+  let generation = 0;
+  input.addEventListener('input', function () {
+    clearTimeout(timer);
+    if (controller) controller.abort();
+    const current = ++generation;
+    const q = input.value.trim();
+    list.replaceChildren();
+    if (q.length < 2) { status.textContent = 'Escriba al menos dos caracteres.'; return; }
+    status.textContent = 'Buscando…';
+    timer = setTimeout(async function () {
+      controller = new AbortController();
+      try {
+        const response = await fetch(endpoint + '?q=' + encodeURIComponent(q), {
+          credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) throw new Error('search failed');
+        const payload = await response.json();
+        if (current !== generation) return;
+        const results = Array.isArray(payload.results) ? payload.results : [];
+        results.forEach(function (item) {
+          const li = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = item.url;
+          link.textContent = item.name + ' (' + item.slug + ') — ' + item.status;
+          li.appendChild(link);
+          list.appendChild(li);
+        });
+        status.textContent = results.length + ' coincidencia(s).';
+      } catch (error) {
+        if (error.name !== 'AbortError' && current === generation) {
+          status.textContent = 'No se pudo consultar el directorio.';
+        }
+      }
+    }, 300);
+  });
+})();
+</script>
+
+<section class="prica-card prica-section" id="tenants">
+  <div class="prica-platform__hero">
+    <div><h2>Tenants</h2><p class="prica-muted">Inventario SaaS. Las acciones sensibles requieren entrada expl&iacute;cita al tenant.</p></div>
+  </div>
+  <div style="overflow:auto">
+    <table class="prica-table">
+      <thead><tr><th>Tenant</th><th>Estado</th><th>Plan</th><th>Instituciones</th><th>Usuarios</th><th>Acciones</th></tr></thead>
+      <tbody>
+      {% for tenant in tenants %}
+        {% set tid = tenant.id.toRfc4122 %}
+        <tr>
+          <td><strong>{{ tenant.name }}</strong><br><span class="prica-muted">{{ tenant.slug }}</span></td>
+          <td><span class="prica-badge">{{ tenant.status }}</span></td>
+          <td>{{ tenant.planCode }}</td>
+          <td>{{ institution_counts[tid]|default(0) }}</td>
+          <td>{{ user_counts[tid]|default(0) }}</td>
+          <td><a class="prica-btn prica-btn--secondary" href="{{ path('app_platform_tenant_show',{id:tid}) }}">Administrar</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6">No hay tenants registrados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="prica-card prica-section" id="service-health">
+  <h2>Salud del servicio</h2>
+  <p class="prica-muted">El Control Plane est&aacute; operativo. Los gates de infraestructura, base de datos y despliegue permanecen fuera de esta vista y sujetos a autorizaci&oacute;n controlada.</p>
+</section>
+{% endblock %}

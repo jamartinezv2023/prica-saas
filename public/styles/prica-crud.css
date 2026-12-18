@@ -1,0 +1,26 @@
+.prica-crud-table thead th {
+    white-space: nowrap;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--bs-secondary-color);
+    background: var(--bs-tertiary-bg);
+}
+
+.prica-crud-table td,
+.prica-crud-table th {
+    padding: 1rem 1.1rem;
+}
+
+.card {
+    border-radius: 1rem;
+}
+
+.form-control,
+.form-select {
+    min-height: 2.75rem;
+}
+
+.btn {
+    border-radius: .65rem;
+}

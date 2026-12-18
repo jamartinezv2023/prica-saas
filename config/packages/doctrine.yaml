@@ -1,5 +1,6 @@
 doctrine:
   dbal:
+    schema_filter: '~^(?!(?:env_institutional_(?:records|files|events)|gid_work_(?:records|participants|experience_supports|experience_offline_receipts))$)~'
     url: '%env(resolve:DATABASE_URL)%'
     charset: utf8mb4
     profiling_collect_backtrace: '%kernel.debug%'
@@ -9,23 +10,47 @@ doctrine:
     naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
     auto_mapping: false
     mappings:
+      Tracking:
+        is_bundle: false
+        type: attribute
+        dir: '%kernel.project_dir%/src/Tracking/Infrastructure/Persistence/Doctrine/Entity'
+        prefix: 'App\Tracking\Infrastructure\Persistence\Doctrine\Entity'
+        alias: Tracking
       Identity:
+        is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/Identity/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Identity\Infrastructure\Persistence\Doctrine\Entity'
       Tenant:
+        is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/Tenant/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Tenant\Infrastructure\Persistence\Doctrine\Entity'
       Evidence:
+        is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/Evidence/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Evidence\Infrastructure\Persistence\Doctrine\Entity'
       Academic:
+        is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/Academic/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Academic\Infrastructure\Persistence\Doctrine\Entity'
+
       Sync:
+        is_bundle: false
         type: attribute
         dir: '%kernel.project_dir%/src/Sync/Infrastructure/Persistence/Doctrine/Entity'
         prefix: 'App\Sync\Infrastructure\Persistence\Doctrine\Entity'
+
+      Gid:
+        is_bundle: false
+        type: attribute
+        dir: '%kernel.project_dir%/src/Gid/Infrastructure/Persistence/Doctrine/Entity'
+        prefix: 'App\Gid\Infrastructure\Persistence\Doctrine\Entity'
+
+      Inclusion:
+        is_bundle: false
+        type: attribute
+        dir: '%kernel.project_dir%/src/Inclusion/Infrastructure/Persistence/Doctrine/Entity'
+        prefix: 'App\Inclusion\Infrastructure\Persistence\Doctrine\Entity'

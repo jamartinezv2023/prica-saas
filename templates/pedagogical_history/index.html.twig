@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+{% block title %}Historia pedagógica | PRICA{% endblock %}
+{% block body %}
+<div class="container-fluid py-4">
+ <div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+  <span class="badge text-bg-primary mb-2">Seguimiento integral</span>
+  <h1 class="h3">Historia pedagógica</h1>
+  <p class="text-body-secondary mb-0">Consulta longitudinal del proceso pedagógico del estudiante.</p>
+ </div></div>
+ <div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+  <h2 class="h5 mb-3">Contexto académico</h2>
+  <form method="get" action="{{ path('app_pedagogical_history') }}" class="row g-3">
+   <div class="col-12 col-lg-6">
+    <label for="group_id" class="form-label">Grupo</label>
+    <select id="group_id" name="group_id" class="form-select" onchange="this.form.elements.student_id.value = ''; this.form.submit()">
+     <option value="">Seleccione un grupo</option>
+     {% for group in groups %}<option value="{{ group.id }}" {% if selectedGroupId == group.id %}selected{% endif %}>{{ group.name }} ({{ group.code }})</option>{% endfor %}
+    </select>
+   </div>
+   <div class="col-12 col-lg-6">
+    <label for="student_id" class="form-label">Estudiante</label>
+    <select id="student_id" name="student_id" class="form-select" {% if not selectedGroupId %}disabled{% endif %} onchange="this.form.submit()">
+     <option value="">Seleccione un estudiante</option>
+     {% for student in students %}<option value="{{ student.id }}" {% if selectedStudentId == student.id %}selected{% endif %}>{{ student.name }} — {{ student.code }}</option>{% endfor %}
+    </select>
+   </div>
+   <noscript><div class="col-12"><button class="btn btn-primary" type="submit">Consultar</button></div></noscript>
+  </form>
+ </div></div>
+ {% if selectedStudentId %}
+ <section class="card border-0 shadow-sm" aria-labelledby="history-title"><div class="card-body p-4">
+  <h2 id="history-title" class="h5">{{ selectedStudentName }}</h2>
+  <p class="text-body-secondary">Código institucional: {{ selectedStudentCode }}</p>
+  {% if records is empty %}
+{% if academicRecords is empty %}<div class="alert alert-info mb-0" role="status">Aún no existen registros de historia pedagógica para este estudiante.</div>{% endif %}
+  {% else %}
+   <div class="vstack gap-3">{% for record in records %}
+    <article class="border rounded-3 p-3" id="tracking-{{ record.id }}" data-tracking-id="{{ record.id }}" data-tracking-category="{{ record.category }}">
+     <div class="mb-2"><span class="badge text-bg-light">{{ {'PEDAGOGICAL_HISTORY':'Historia pedagógica','INCLUSION_PIAR':'Inclusión / PIAR','ENVIRONMENTAL_MANAGEMENT':'Gestión ambiental'}[record.category] }}</span></div>
+     <div class="d-flex justify-content-between gap-2"><h3 class="h6">{{ record.title }}</h3><time datetime="{{ record.occurredAt|date('c') }}">{{ record.occurredAt|date('d/m/Y H:i') }}</time></div>
+     <div class="prica-rich-output">{{ record.content|experience_rich }}</div>
+    {% if record.category == 'INCLUSION_PIAR' %}
+       <a class="btn btn-sm btn-outline-primary mt-2" href="{{ path('app_inclusion_piar', {group_id:selectedGroupId, student_id:selectedStudentId}) }}#tracking-{{ record.id }}">Consultar PIAR</a>
+     {% elseif record.category == 'ENVIRONMENTAL_MANAGEMENT' %}
+       <a class="btn btn-sm btn-outline-primary mt-2" href="{{ path('app_environmental_management_index', {academic_group_id:selectedGroupId, subject_id:record.subjectId, student_id:selectedStudentId, record_id:record.id}) }}#tracking-{{ record.id }}">Consultar registro ambiental</a>
+     {% endif %}
+    </article>
+   {% endfor %}</div>
+  {% endif %}
+ {% if academicRecords is not empty %}
+ <h3 class="h6 mt-4">Seguimiento académico y mejoramiento propios</h3>
+ {% for record in academicRecords %}
+ <article class="border rounded-3 p-3 mb-2" id="academic-{{ record.id }}">
+  <p class="small">{{ record.category == 'ACADEMIC' ? 'Seguimiento académico' : 'Mejoramiento' }} · {{ record.created_at }}</p>
+  <h4 class="h6">{{ record.title }}</h4>
+  <div>{{ record.description|experience_rich }}</div>
+  <a href="{{ path('app_gid_module',{category:record.category,assignment:record.assignment,focus:record.id}) }}#record-{{ record.id }}">Consultar actuación</a>
+ </article>
+ {% endfor %}
+ {% endif %}
+ </div></section>
+ {% endif %}
+</div>
+{% endblock %}

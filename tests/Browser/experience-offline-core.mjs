@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {newDraft,makeKey,seal,unlock,appendFile,decodeFile,pendingOperation,handshake,transmit,validateForSync,chooseDraft} from '../../public/offline-experience/vault.js';
+globalThis.location={origin:'https://prica.example'};
+const u=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const ctx={tenant:u(1),author:u(2),assignment:u(3),token:'DO_NOT_STORE'};
+const fields={assignment:u(3),period:u(4),action:'save',scope:'group',students:[],title:'SYNTHETIC PRIVATE TITLE',content:'SYNTHETIC TEXT',experience_status:'PLANNED',experience_outcome:'PENDING',_token:'DO_NOT_STORE'};
+const draft=newDraft(ctx,fields,'/gid/module/EXPERIENCE');
+assert(!JSON.stringify(draft).includes('DO_NOT_STORE'));
+assert.throws(()=>newDraft(ctx,{...fields,scope:'individual'},'/gid/module/EXPERIENCE'));
+assert.throws(()=>newDraft(ctx,{...fields,experience_status:'COMPLETED'},'/gid/module/EXPERIENCE'));
+assert.throws(()=>newDraft(ctx,fields,'https://other.example/gid/module/EXPERIENCE'));
+const pass='Synthetic private vault phrase 2026!';
+const {key,salt}=await makeKey(pass);
+const row=await seal(draft,key,salt,1);
+assert.deepEqual(Object.keys(row).sort(),['ciphertext','generation','id','iv','salt']);
+assert(!new TextDecoder().decode(row.ciphertext).includes(fields.title));
+assert.deepEqual((await unlock(row,pass)).draft,draft);
+await assert.rejects(()=>unlock(row,'incorrect private phrase'));
+await assert.rejects(()=>unlock({...row,generation:2},pass));
+const corrupt=row.ciphertext.slice(0);new Uint8Array(corrupt)[0]^=1;
+await assert.rejects(()=>unlock({...row,ciphertext:corrupt},pass));
+console.log('WEBCRYPTO_ENCRYPTION_WRONG_KEY_TAMPER=PASS');
+const evidence=new File([Uint8Array.of(0,255,12,10)],'synthetic.bin',{type:'application/octet-stream'});
+await appendFile(draft,evidence);
+assert.deepEqual([...decodeFile(draft.files[0])],[0,255,12,10]);
+await assert.rejects(()=>appendFile(draft,evidence));
+await assert.rejects(()=>appendFile(draft,new File([new Uint8Array(5*1024*1024+1)],'oversize')));
+console.log('EVIDENCE_BYTE_ROUNDTRIP_AND_LOCAL_LIMITS=PASS');
+const validHandshake={protocol:'prica-experience-outbox-v1',tenant:u(1),author:u(2),assignment:u(3),token:'fresh'};
+await assert.rejects(()=>handshake(draft,async()=>Response.json({...validHandshake,author:u(9)})));
+assert.equal(await handshake(draft,async()=>Response.json(validHandshake)),'fresh');
+draft.phase='sending';
+let op=pendingOperation(draft);
+assert(op);
+const first=op.id;
+await assert.rejects(()=>transmit(draft,op,'fresh',async()=>{throw new TypeError('network lost');}));
+assert.equal(pendingOperation(draft).id,first);
+const frozen=await seal(draft,key,salt,2);
+const recovered=(await unlock(frozen,pass)).draft;
+op=pendingOperation(recovered);assert.equal(op.id,first);
+await transmit(recovered,op,'fresh',async(path,options)=>{
+    assert.equal(options.body.get('_offline_operation'),first);
+    assert.equal(options.body.get('_token'),'fresh');
+    return Response.json({state:'APPLIED',operation:first,record:u(5),revision:'a'.repeat(64),replayed:true});
+});
+op=pendingOperation(recovered);assert.equal(op.fields.record,u(5));assert.equal(op.fields.revision,'a'.repeat(64));
+await transmit(recovered,op,'fresh',async(path,options)=>{
+    assert.equal(options.body.get('record'),u(5));assert.deepEqual([...new Uint8Array(await options.body.get('support').arrayBuffer())],[0,255,12,10]);
+    return Response.json({state:'APPLIED',operation:op.id,record:u(5),revision:'b'.repeat(64)});
+});
+assert.equal(recovered.phase,'complete');assert.equal(pendingOperation(recovered),null);
+console.log('OUTBOX_LOST_ACK_RETRY_AND_ATTACHMENT_CHAIN=PASS');
+draft.phase='sending';op=pendingOperation(draft);
+await transmit(draft,op,'fresh',async()=>Response.json({state:'CONFLICT',code:'REVISION_CHANGED'},{status:409}));
+assert.equal(draft.phase,'conflict');assert.equal(pendingOperation(draft),null);assert.equal(draft.fields.title,fields.title);
+console.log('CONFLICT_IS_NOT_AUTOMATICALLY_REBASED=PASS');
+// Actual worker listener in a VM: no interception of private pages / APIs / POST.
+const handlers={};
+const source=await readFile(new URL('../../public/offline-experience/sw.js',import.meta.url),'utf8');
+vm.runInNewContext(source,{URL,self:{location:{href:'https://prica.example/offline-experience/sw.js'},addEventListener(name,handler){handlers[name]=handler;}}});
+for(const request of [{method:'POST',url:'https://prica.example/offline-experience/index.html'},{method:'GET',url:'https://prica.example/gid/module/EXPERIENCE'},{method:'GET',url:'https://prica.example/offline-experience/index.html?private=1'}]){
+    handlers.fetch({request,respondWith(){throw new Error('Private request intercepted');}});
+}
+console.log('SERVICE_WORKER_PRIVATE_REQUEST_EXCLUSION=PASS');
+console.log('FINAL_STATUS=B6_06_A3_OFFLINE_CORE_SELFTEST_PASS');
+
+const completeFields={...fields,experience_start:'2026-12-01',experience_end:'2026-12-31'};
+for(const field of ['context','justification','objective','participants','innovation','strategy','indicator','evaluation'])completeFields[field]='Required synthetic field';
+const good=newDraft(ctx,completeFields,'/gid/module/EXPERIENCE');
+good.periodBounds={start:'2026-12-01',end:'2026-12-31'};
+assert.equal(validateForSync(good),null);
+for(const bad of ['2027-12-31','2026-02-30','2026-11-30',''])assert(validateForSync({...good,fields:{...good.fields,experience_end:bad}}));
+assert(validateForSync({...good,fields:{...good.fields,context:''}}));
+assert(validateForSync({...good,fields:{...good.fields,title:'é'.repeat(101)}}));
+assert(validateForSync({...good,fields:{...good.fields,experience_status:'EVALUATING'}}));
+assert.equal(validateForSync({...good,periodBounds:undefined}),null);
+console.log('R3_LOCAL_VALIDATION_AND_LEGACY_COMPATIBILITY=PASS');
+
+assert.equal(chooseDraft([u(9),u(2),u(1)],u(9)),u(9));
+assert.equal(chooseDraft([u(1),u(2)],u(9)),null);
+assert.equal(chooseDraft([u(1),u(2)],null),null);
+assert.equal(chooseDraft([u(9),u(1)],u(1)),u(1));
+console.log('R3_EXACT_SELECTION_NO_FALLBACK=PASS');
