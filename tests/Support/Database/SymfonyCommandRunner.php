@@ -21,7 +21,9 @@ final readonly class SymfonyCommandRunner
             IntegrationDatabaseGuard::rejectUnverifiedDestination();
         }
         return (new GuardedIntegrationProcessExecutor(
-            $this->commandRunner, $this->databaseEnvironment, $this->authorizedConnection
+            $this->commandRunner,
+            $this->databaseEnvironment,
+            $this->authorizedConnection
         ))->run(['php', 'bin/console', ...$arguments], $this->environment->variables());
     }
 

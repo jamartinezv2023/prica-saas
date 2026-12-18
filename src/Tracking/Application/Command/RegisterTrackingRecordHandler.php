@@ -11,8 +11,7 @@ final readonly class RegisterTrackingRecordHandler
 {
     public function __construct(
         private TrackingRecordRepository $repository,
-    ) {
-    }
+    ) {}
 
     public function __invoke(
         RegisterTrackingRecord $command
@@ -40,12 +39,9 @@ final readonly class RegisterTrackingRecordHandler
                 content: trim($command->content),
                 occurredAt: $command->occurredAt,
                 createdAt: $command->createdAt,
-                academicGroupId:
-                    $command->academicGroupId,
-                subjectId:
-                    $command->subjectId,
-                evidenceId:
-                    $command->evidenceId,
+                academicGroupId: $command->academicGroupId,
+                subjectId: $command->subjectId,
+                evidenceId: $command->evidenceId,
             );
 
         $this->repository->save(

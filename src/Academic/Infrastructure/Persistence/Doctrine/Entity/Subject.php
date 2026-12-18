@@ -69,12 +69,30 @@ final class Subject
         $this->name = self::normalizeName($name);
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function tenant(): Tenant { return $this->tenant; }
-    public function subjectArea(): SubjectArea { return $this->subjectArea; }
-    public function code(): string { return $this->code; }
-    public function name(): string { return $this->name; }
-    public function isActive(): bool { return $this->active; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+    public function subjectArea(): SubjectArea
+    {
+        return $this->subjectArea;
+    }
+    public function code(): string
+    {
+        return $this->code;
+    }
+    public function name(): string
+    {
+        return $this->name;
+    }
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
 
     public function changeCode(string $code): void
     {
@@ -100,8 +118,14 @@ final class Subject
 
         $this->subjectArea = $subjectArea;
     }
-    public function activate(): void { $this->active = true; }
-    public function deactivate(): void { $this->active = false; }
+    public function activate(): void
+    {
+        $this->active = true;
+    }
+    public function deactivate(): void
+    {
+        $this->active = false;
+    }
 
     private static function normalizeCode(string $code): string
     {

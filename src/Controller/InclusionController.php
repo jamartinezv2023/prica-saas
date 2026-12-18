@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicGroup;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use App\Tracking\Application\Command\RegisterTrackingRecord;
@@ -62,7 +62,7 @@ final class InclusionController extends AbstractController
             ['name' => 'ASC']
         );
 
-        $groups = array_values(array_filter($groups, static fn (AcademicGroup $group): bool =>
+        $groups = array_values(array_filter($groups, static fn(AcademicGroup $group): bool =>
             isset($allowedGroupIds[$group->id()->toRfc4122()])));
         $input = $request->isMethod('POST') ? $request->request : $request->query;
         $groupId = trim((string) $input->get('group_id', ''));
@@ -108,8 +108,8 @@ final class InclusionController extends AbstractController
             foreach ($additionalFields as $key => $label) {
                 $extra[$key] = trim($request->request->getString($key));
             }
-            $submitted = ['title'=>$title, 'barrier'=>$barrier, 'adjustment'=>$adjustment,
-                'responsible'=>$responsible, 'valid_until'=>$validUntil] + $extra;
+            $submitted = ['title' => $title, 'barrier' => $barrier, 'adjustment' => $adjustment,
+                'responsible' => $responsible, 'valid_until' => $validUntil] + $extra;
             $extraValid = true;
             foreach ($extra as $value) {
                 if (mb_strlen($value) > 1500 || preg_match('//u', $value) !== 1) {
@@ -137,35 +137,35 @@ final class InclusionController extends AbstractController
 
                 foreach ($additionalFields as $key => $label) {
                     if ($extra[$key] !== '') {
-                        $content .= "\n## ".$label."\n".$extra[$key];
+                        $content .= "\n## " . $label . "\n" . $extra[$key];
                     }
                 }
                 // MariaDB TEXT is bounded in bytes, including multi-byte characters.
                 if (strlen($content) > 60000) {
                     $this->addFlash('error', 'El contenido total supera la capacidad del registro.');
                 } else {
-                ($register)(new RegisterTrackingRecord(
-                    id: Uuid::v7()->toRfc4122(),
-                    tenantId: $tenant->id()->toRfc4122(),
-                    studentId: $selectedStudent->id()->toRfc4122(),
-                    authorUserId: $user->id()->toRfc4122(),
-                    category: TrackingCategory::INCLUSION_PIAR,
-                    title: $title,
-                    content: $content,
-                    occurredAt: new \DateTimeImmutable(),
-                    createdAt: new \DateTimeImmutable(),
-                    academicGroupId: $selectedGroup->id()->toRfc4122(),
-                ));
+                    ($register)(new RegisterTrackingRecord(
+                        id: Uuid::v7()->toRfc4122(),
+                        tenantId: $tenant->id()->toRfc4122(),
+                        studentId: $selectedStudent->id()->toRfc4122(),
+                        authorUserId: $user->id()->toRfc4122(),
+                        category: TrackingCategory::INCLUSION_PIAR,
+                        title: $title,
+                        content: $content,
+                        occurredAt: new \DateTimeImmutable(),
+                        createdAt: new \DateTimeImmutable(),
+                        academicGroupId: $selectedGroup->id()->toRfc4122(),
+                    ));
 
-                $this->addFlash(
-                    'success',
-                    'Registro de Inclusion / PIAR guardado en la historia longitudinal.'
-                );
+                    $this->addFlash(
+                        'success',
+                        'Registro de Inclusion / PIAR guardado en la historia longitudinal.'
+                    );
 
-                return $this->redirectToRoute('app_inclusion_piar', [
-                    'group_id' => $selectedGroup->id()->toRfc4122(),
-                    'student_id' => $selectedStudent->id()->toRfc4122(),
-                ]);
+                    return $this->redirectToRoute('app_inclusion_piar', [
+                        'group_id' => $selectedGroup->id()->toRfc4122(),
+                        'student_id' => $selectedStudent->id()->toRfc4122(),
+                    ]);
                 }
             }
         }
@@ -194,12 +194,12 @@ final class InclusionController extends AbstractController
         }
 
         $response = $this->render('inclusion/piar.html.twig', [
-            'groups' => array_map(static fn (AcademicGroup $group): array => [
+            'groups' => array_map(static fn(AcademicGroup $group): array => [
                 'id' => $group->id()->toRfc4122(),
                 'name' => $group->name(),
                 'code' => $group->code(),
             ], $groups),
-            'students' => array_map(static fn (Student $student): array => [
+            'students' => array_map(static fn(Student $student): array => [
                 'id' => $student->id()->toRfc4122(),
                 'name' => $student->fullName(),
                 'code' => $student->institutionalCode(),
@@ -260,7 +260,7 @@ final class InclusionController extends AbstractController
 
         usort(
             $students,
-            static fn (Student $a, Student $b): int =>
+            static fn(Student $a, Student $b): int =>
                 strcasecmp($a->fullName(), $b->fullName())
         );
 

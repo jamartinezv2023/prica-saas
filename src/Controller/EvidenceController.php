@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicGroup;
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicPeriod;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Subject;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\SubjectArea;
 use App\Evidence\Application\Query\EvidenceSearch;
 use App\Evidence\Application\Service\EvidenceSupportStorage;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\AuditEvent;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
-use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceFile;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceAcademicContext;
+use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceFile;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
-use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Campus;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -39,7 +39,7 @@ final class EvidenceController extends AbstractController
         $filters = $evidenceSearch->normalizeFilters($request->query->all());
         $data = $evidenceSearch->page($tenant, $filters, $request->query->getInt('page', 1), $user);
         return $this->render('evidence/index.html.twig', $data + [
-            'filters'=>$filters, 'filterOptions'=>$evidenceSearch->filterOptions($tenant),
+            'filters' => $filters, 'filterOptions' => $evidenceSearch->filterOptions($tenant),
         ]);
     }
 
@@ -322,7 +322,9 @@ final class EvidenceController extends AbstractController
             $user,
             $id
         );
-        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) { throw $this->createAccessDeniedException(); }
+        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
 
         if (!$this->isCsrfTokenValid(
             'evidence_support_add_' . $evidence->id()->toRfc4122(),
@@ -339,7 +341,7 @@ final class EvidenceController extends AbstractController
             ]);
 
         $existingChecksums = array_map(
-            static fn (EvidenceFile $file): string => $file->checksumSha256(),
+            static fn(EvidenceFile $file): string => $file->checksumSha256(),
             $existingFiles
         );
 
@@ -518,7 +520,9 @@ final class EvidenceController extends AbstractController
         }
 
         $absolute = $supportStorage->absolutePath($file->storageKey());
-        if (!is_file($absolute) || !hash_equals(strtolower($file->checksumSha256()), (string)hash_file('sha256', $absolute))) { throw $this->createNotFoundException(); }
+        if (!is_file($absolute) || !hash_equals(strtolower($file->checksumSha256()), (string) hash_file('sha256', $absolute))) {
+            throw $this->createNotFoundException();
+        }
         $response = new BinaryFileResponse($absolute);
         $response->headers->set('Content-Security-Policy', "default-src 'none'; sandbox");
         $response->setContentDisposition(
@@ -557,7 +561,9 @@ final class EvidenceController extends AbstractController
             $user,
             $evidenceId
         );
-        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) { throw $this->createAccessDeniedException(); }
+        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
         $file = $this->fileForEvidence(
             $entityManager,
             $user,
@@ -617,7 +623,9 @@ final class EvidenceController extends AbstractController
             $user,
             $id
         );
-        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) { throw $this->createAccessDeniedException(); }
+        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
 
         return $this->render(
             'evidence/edit.html.twig',
@@ -645,7 +653,9 @@ final class EvidenceController extends AbstractController
             $user,
             $id
         );
-        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) { throw $this->createAccessDeniedException(); }
+        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
 
         if (!$this->isCsrfTokenValid(
             'evidence_update_' .
@@ -743,7 +753,9 @@ final class EvidenceController extends AbstractController
             $user,
             $id
         );
-        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) { throw $this->createAccessDeniedException(); }
+        if (!$evidence->author()->id()->equals($user->id()) && !$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
 
         if (!$this->isCsrfTokenValid(
             'evidence_delete_' .
@@ -1189,7 +1201,9 @@ final class EvidenceController extends AbstractController
             throw $this->createNotFoundException('Evidencia no encontrada.');
         }
 
-        if ($evidence->visibility() === Evidence::VISIBILITY_PRIVATE && !$evidence->author()->id()->equals($user->id())) { throw $this->createNotFoundException(); }
+        if ($evidence->visibility() === Evidence::VISIBILITY_PRIVATE && !$evidence->author()->id()->equals($user->id())) {
+            throw $this->createNotFoundException();
+        }
         return $evidence;
     }
 

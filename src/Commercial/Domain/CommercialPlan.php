@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Commercial\Domain;
 
 final class CommercialPlan
@@ -51,11 +53,29 @@ final class CommercialPlan
         $this->services[$service->code()] = new PlanService($service, $limit);
     }
 
-    public function code(): string { return $this->code; }
-    public function name(): string { return $this->name; }
-    public function currency(): string { return $this->currency; }
-    public function priceMinor(): int { return $this->priceMinor; }
-    public function billingPeriod(): string { return $this->billingPeriod; }
+    public function code(): string
+    {
+        return $this->code;
+    }
+    public function name(): string
+    {
+        return $this->name;
+    }
+    public function currency(): string
+    {
+        return $this->currency;
+    }
+    public function priceMinor(): int
+    {
+        return $this->priceMinor;
+    }
+    public function billingPeriod(): string
+    {
+        return $this->billingPeriod;
+    }
     /** @return array<string, PlanService> */
-    public function services(): array { return $this->services; }
+    public function services(): array
+    {
+        return $this->services;
+    }
 }

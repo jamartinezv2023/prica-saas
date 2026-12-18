@@ -282,8 +282,7 @@ final class GroupRosterCsvImporter
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager
-    ) {
-    }
+    ) {}
 
     /**
      * @return list<array{
@@ -401,7 +400,7 @@ final class GroupRosterCsvImporter
             $row = array_combine($expected, $values);
 
             $row = array_map(
-                static fn (mixed $value): string => trim((string) $value),
+                static fn(mixed $value): string => trim((string) $value),
                 $row
             );
 

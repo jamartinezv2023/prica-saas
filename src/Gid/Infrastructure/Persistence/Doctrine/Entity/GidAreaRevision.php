@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Gid\Infrastructure\Persistence\Doctrine\Entity;
 
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\{TeachingAssignment, AcademicPeriod};
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\{AcademicPeriod, TeachingAssignment};
 use App\Gid\Domain\Service\CurricularContent;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use Doctrine\ORM\Mapping as ORM;
@@ -66,15 +66,39 @@ final class GidAreaRevision
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function seriesId(): Uuid { return $this->seriesId; }
-    public function revisionNumber(): int { return $this->revisionNumber; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function seriesId(): Uuid
+    {
+        return $this->seriesId;
+    }
+    public function revisionNumber(): int
+    {
+        return $this->revisionNumber;
+    }
     /** @return array<string, string> */
-    public function content(): array { return $this->content; }
-    public function assignment(): TeachingAssignment { return $this->assignment; }
-    public function period(): AcademicPeriod { return $this->period; }
-    public function author(): User { return $this->author; }
-    public function createdAt(): \DateTimeImmutable { return $this->createdAt; }
+    public function content(): array
+    {
+        return $this->content;
+    }
+    public function assignment(): TeachingAssignment
+    {
+        return $this->assignment;
+    }
+    public function period(): AcademicPeriod
+    {
+        return $this->period;
+    }
+    public function author(): User
+    {
+        return $this->author;
+    }
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
 
     public function compatible(TeachingAssignment $target, User $actor): bool
     {

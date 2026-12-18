@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Gid\Domain\Service;
 
 /** Stateless validation for versioned curricular content; no persistence side effects. */
@@ -25,7 +27,7 @@ final class CurricularContent
         foreach ($fields as $field) {
             $value = $input[$field] ?? null;
             if (!is_string($value) || trim($value) === '' || strlen($value) > 12000 || !preg_match('//u', $value)) {
-                throw new \InvalidArgumentException('Campo inválido: '.$field);
+                throw new \InvalidArgumentException('Campo inválido: ' . $field);
             }
             $result[$field] = trim($value);
         }

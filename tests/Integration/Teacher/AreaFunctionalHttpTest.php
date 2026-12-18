@@ -24,7 +24,7 @@ final class AreaFunctionalHttpTest extends DatabaseIntegrationTestCase
             'INCOMPATIBLE_REUSE_BLOCKED', 'DRAFT_PERSISTED_WITH_ORIGIN', 'REVOKED_SOURCE_READ_ONLY',
             'CROSS_TENANT_DRAFT_BLOCKED', 'EPHEMERAL_DATABASE_CONFIRMED', 'SYNTHETIC_DATA_ONLY',
         ] as $gate) {
-            self::assertTrue($payload[$gate] ?? false, 'B602 gate failed: '.$gate);
+            self::assertTrue($payload[$gate] ?? false, 'B602 gate failed: ' . $gate);
         }
     }
 }

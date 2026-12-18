@@ -75,7 +75,8 @@ final class InstitutionController extends AbstractController
                     'time_zone',
                     Institution::DEFAULT_TIME_ZONE
                 ))
-            );            $institution->changeTerritorialEntity(
+            );
+            $institution->changeTerritorialEntity(
                 $this->nullableValue(
                     $request->request->get('territorial_entity')
                 )

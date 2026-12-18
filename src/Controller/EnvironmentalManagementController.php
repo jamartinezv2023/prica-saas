@@ -9,11 +9,11 @@ use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Subject;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
-use App\Tracking\Application\Query\TeacherEnvironmentalContext;
 use App\Tracking\Application\Command\RegisterTrackingRecord;
 use App\Tracking\Application\Command\RegisterTrackingRecordHandler;
 use App\Tracking\Application\Query\EnvironmentalTrackingCriteria;
 use App\Tracking\Application\Query\EnvironmentalTrackingQuery;
+use App\Tracking\Application\Query\TeacherEnvironmentalContext;
 use App\Tracking\Domain\ValueObject\TrackingCategory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,8 +35,7 @@ final class EnvironmentalManagementController extends AbstractController
     public function __construct(
         private readonly EnvironmentalTrackingQuery $environmentalQuery,
         private readonly TeacherEnvironmentalContext $teachingContext
-    ) {
-    }
+    ) {}
 
     #[Route(
         '/environmental-management',
@@ -76,12 +75,12 @@ final class EnvironmentalManagementController extends AbstractController
             // EvidenceAcademicContext has one row per evidence, hence one group/subject.
             foreach ($data['evidenceScope'][$filters['evidence_id']] ?? [] as $g => $subjects) {
                 foreach ($subjects as $s => $students) {
-                    $scope[$g] = ['subjects'=>[$s], 'students'=>array_keys($students)];
+                    $scope[$g] = ['subjects' => [$s], 'students' => array_keys($students)];
                 }
             }
         }
         $page = max(1, min(1000000, $request->query->getInt('page', 1)));
-        $makeCriteria = static fn (int $page): EnvironmentalTrackingCriteria => new EnvironmentalTrackingCriteria(
+        $makeCriteria = static fn(int $page): EnvironmentalTrackingCriteria => new EnvironmentalTrackingCriteria(
             tenantId: $tenant->id()->toRfc4122(),
             studentId: $filters['student_id'],
             academicGroupId: $filters['academic_group_id'],
@@ -110,12 +109,12 @@ final class EnvironmentalManagementController extends AbstractController
             }
         }
         $viewData += [
-            'environmental_records'=>$records, 'environmental_total'=>$total,
-            'environmental_page'=>$page, 'environmental_last_page'=>$lastPage,
-            'environmental_page_size'=>self::PAGE_SIZE, 'environmental_filters'=>$filters,
-            'environmental_labels'=>$this->environmentalLabels($viewData), 'submitted'=>$submitted,
-            'visible_evidence'=>$visibleEvidence, 'record_id'=>$recordId, 'today'=>(new \DateTimeImmutable('today'))->format('Y-m-d'),
-            'can_read_history'=>in_array('ROLE_PEDAGOGICAL_HISTORY_READER', $user->getRoles(), true),
+            'environmental_records' => $records, 'environmental_total' => $total,
+            'environmental_page' => $page, 'environmental_last_page' => $lastPage,
+            'environmental_page_size' => self::PAGE_SIZE, 'environmental_filters' => $filters,
+            'environmental_labels' => $this->environmentalLabels($viewData), 'submitted' => $submitted,
+            'visible_evidence' => $visibleEvidence, 'record_id' => $recordId, 'today' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
+            'can_read_history' => in_array('ROLE_PEDAGOGICAL_HISTORY_READER', $user->getRoles(), true),
         ];
         $response = $this->render('environmental_management/index.html.twig', $viewData, new Response(status: $status));
         $response->headers->set('Cache-Control', 'private, no-store');
@@ -170,17 +169,23 @@ final class EnvironmentalManagementController extends AbstractController
             }
             $id = Uuid::v7()->toRfc4122();
             $handler(new RegisterTrackingRecord(
-                id: $id, tenantId: $tenant->id()->toRfc4122(), studentId: $i,
+                id: $id,
+                tenantId: $tenant->id()->toRfc4122(),
+                studentId: $i,
                 authorUserId: $user->id()->toRfc4122(),
                 category: TrackingCategory::ENVIRONMENTAL_MANAGEMENT,
-                title: $submitted['title'], content: $submitted['content'],
-                occurredAt: $date, createdAt: new \DateTimeImmutable(),
-                academicGroupId: $g, subjectId: $s, evidenceId: $e === '' ? null : $e
+                title: $submitted['title'],
+                content: $submitted['content'],
+                occurredAt: $date,
+                createdAt: new \DateTimeImmutable(),
+                academicGroupId: $g,
+                subjectId: $s,
+                evidenceId: $e === '' ? null : $e
             ));
             $this->addFlash('success', 'Registro de gestión ambiental creado correctamente.');
             return $this->redirectToRoute('app_environmental_management_index', [
-                'academic_group_id'=>$g, 'subject_id'=>$s, 'student_id'=>$i, 'record_id'=>$id,
-                '_fragment'=>'tracking-'.$id,
+                'academic_group_id' => $g, 'subject_id' => $s, 'student_id' => $i, 'record_id' => $id,
+                '_fragment' => 'tracking-' . $id,
             ]);
         } catch (\InvalidArgumentException $exception) {
             $this->addFlash('danger', $exception->getMessage());
@@ -195,12 +200,12 @@ final class EnvironmentalManagementController extends AbstractController
     private function viewData(array $data): array
     {
         return [
-            'tracking_category'=>TrackingCategory::ENVIRONMENTAL_MANAGEMENT->value,
-            'students'=>array_values($data['students']),
-            'academic_groups'=>array_values($data['groups']),
-            'subjects'=>array_values($data['subjects']),
-            'evidences'=>array_values($data['evidences']),
-            'academic_scope'=>$data['scope'], 'evidence_scope'=>$data['evidenceScope'],
+            'tracking_category' => TrackingCategory::ENVIRONMENTAL_MANAGEMENT->value,
+            'students' => array_values($data['students']),
+            'academic_groups' => array_values($data['groups']),
+            'subjects' => array_values($data['subjects']),
+            'evidences' => array_values($data['evidences']),
+            'academic_scope' => $data['scope'], 'evidence_scope' => $data['evidenceScope'],
         ];
     }
 

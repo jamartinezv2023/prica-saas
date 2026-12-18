@@ -25,7 +25,7 @@ final class PedagogicalFunctionalHttpTest extends DatabaseIntegrationTestCase
             'R6_HISTORY_ISOLATION', 'R6_HISTORY_REVOCATION',
             'EPHEMERAL_DATABASE_CONFIRMED',
         ] as $gate) {
-            self::assertTrue($payload[$gate] ?? false, 'B603 gate failed: '.$gate);
+            self::assertTrue($payload[$gate] ?? false, 'B603 gate failed: ' . $gate);
         }
     }
 }

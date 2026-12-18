@@ -11,8 +11,7 @@ final readonly class StudentTrackingHistory
 {
     public function __construct(
         private TrackingRecordRepository $repository,
-    ) {
-    }
+    ) {}
 
     /**
      * @return list<TrackingRecord>

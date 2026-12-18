@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Gid\Infrastructure\Persistence\Doctrine\Entity;
 
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
@@ -41,19 +43,31 @@ final class GidWeeklyFollowUp
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $archivedAt = null;
 
-    public function version(): int { return $this->version; }
-    public function archivedAt(): ?\DateTimeImmutable { return $this->archivedAt; }
+    public function version(): int
+    {
+        return $this->version;
+    }
+    public function archivedAt(): ?\DateTimeImmutable
+    {
+        return $this->archivedAt;
+    }
     public function revise(string $progress, ?string $adjustments): void
     {
-        if ($this->archivedAt !== null) { throw new \DomainException('GID_WEEK_ARCHIVED'); }
-        if (trim($progress) === '') { throw new \InvalidArgumentException('GID_FOLLOWUP_PROGRESS_REQUIRED'); }
+        if ($this->archivedAt !== null) {
+            throw new \DomainException('GID_WEEK_ARCHIVED');
+        }
+        if (trim($progress) === '') {
+            throw new \InvalidArgumentException('GID_FOLLOWUP_PROGRESS_REQUIRED');
+        }
         $this->progress = trim($progress);
         $this->adjustments = $adjustments === null || trim($adjustments) === '' ? null : trim($adjustments);
         ++$this->version;
     }
     public function archive(): void
     {
-        if ($this->archivedAt !== null) { throw new \DomainException('GID_WEEK_ARCHIVED'); }
+        if ($this->archivedAt !== null) {
+            throw new \DomainException('GID_WEEK_ARCHIVED');
+        }
         $this->archivedAt = new \DateTimeImmutable();
         ++$this->version;
     }
@@ -80,11 +94,32 @@ final class GidWeeklyFollowUp
         $this->recordedAt = new \DateTimeImmutable();
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function plan(): GidLessonPlan { return $this->plan; }
-    public function author(): User { return $this->author; }
-    public function weekStart(): \DateTimeImmutable { return $this->weekStart; }
-    public function progress(): string { return $this->progress; }
-    public function adjustments(): ?string { return $this->adjustments; }
-    public function recordedAt(): \DateTimeImmutable { return $this->recordedAt; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function plan(): GidLessonPlan
+    {
+        return $this->plan;
+    }
+    public function author(): User
+    {
+        return $this->author;
+    }
+    public function weekStart(): \DateTimeImmutable
+    {
+        return $this->weekStart;
+    }
+    public function progress(): string
+    {
+        return $this->progress;
+    }
+    public function adjustments(): ?string
+    {
+        return $this->adjustments;
+    }
+    public function recordedAt(): \DateTimeImmutable
+    {
+        return $this->recordedAt;
+    }
 }

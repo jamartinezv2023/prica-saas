@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Database;
 
-use PDOStatement;
-use PHPUnit\Framework\TestCase;
-use App\Tests\Support\Database\IntegrationDatabaseContext;
 use App\Tests\Support\Database\EffectiveDatabaseGuard;
+use App\Tests\Support\Database\IntegrationDatabaseContext;
 use App\Tests\Support\Database\IsolatedDatabaseLease;
 use Doctrine\DBAL\DriverManager;
+use PDOStatement;
+use PHPUnit\Framework\TestCase;
 
 final class MariaDBContainerSmokeTest extends TestCase
 {
@@ -89,13 +89,15 @@ final class MariaDBContainerSmokeTest extends TestCase
             );
             // Positive lease and fail-closed dispatch are tested on a real server.
             $environment = $context->symfonyEnvironment()->variables();
-            $this->assertRejected(fn () => $context->executor()->run(
-                ['php', '--version'], $environment
+            $this->assertRejected(fn() => $context->executor()->run(
+                ['php', '--version'],
+                $environment
             ));
             $wrong = $environment;
             $wrong['DATABASE_URL'] = 'mysql://invalid:invalid@127.0.0.1:3306/not_a_lab';
-            $this->assertRejected(fn () => $context->executor()->run(
-                ['php', 'bin/console', 'doctrine:migrations:status', '--env=test'], $wrong
+            $this->assertRejected(fn() => $context->executor()->run(
+                ['php', 'bin/console', 'doctrine:migrations:status', '--env=test'],
+                $wrong
             ));
             foreach (IsolatedDatabaseLease::all() as $lease) {
                 if ($lease->connection->database() !== $context->connection()->database()) {
@@ -114,8 +116,9 @@ final class MariaDBContainerSmokeTest extends TestCase
         } finally {
             $context->stop();
         }
-        $this->assertRejected(fn () => $runner->run(
-            ['php', 'bin/console', 'doctrine:migrations:status', '--env=test'], $environment
+        $this->assertRejected(fn() => $runner->run(
+            ['php', 'bin/console', 'doctrine:migrations:status', '--env=test'],
+            $environment
         ));
     }
 

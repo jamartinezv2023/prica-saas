@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Gid\Application\Service\GidLessonPlanWriter;
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\GidLessonPlan;
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\GidLessonPlanRevision;
@@ -28,7 +28,8 @@ final class GidLessonPlanController extends AbstractController
         return $this->render('gid/plans/index.html.twig', [
             'plans' => $em->getRepository(GidLessonPlan::class)->findBy(
                 ['tenant' => $actor->tenant(), 'createdBy' => $actor],
-                ['updatedAt' => 'DESC'], 100
+                ['updatedAt' => 'DESC'],
+                100
             ),
         ]);
     }
@@ -44,7 +45,9 @@ final class GidLessonPlanController extends AbstractController
                 throw $this->createNotFoundException();
             }
             try {
-                $plan = $writer->create($assignment, $actor,
+                $plan = $writer->create(
+                    $assignment,
+                    $actor,
                     (string) $request->request->get('title', ''),
                     (string) $request->request->get('objectives', ''),
                     (string) $request->request->get('activities', ''),
@@ -82,9 +85,12 @@ final class GidLessonPlanController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if ($request->isMethod('POST')) {
-            $this->csrf($request, 'gid_plan_edit_'.$id);
+            $this->csrf($request, 'gid_plan_edit_' . $id);
             try {
-                $writer->revise($plan->id(), $this->actor(), (int) $request->request->get('version', 0),
+                $writer->revise(
+                    $plan->id(),
+                    $this->actor(),
+                    (int) $request->request->get('version', 0),
                     (string) $request->request->get('title', ''),
                     (string) $request->request->get('objectives', ''),
                     (string) $request->request->get('activities', ''),
@@ -105,7 +111,7 @@ final class GidLessonPlanController extends AbstractController
         if (!$policy->allows($this->actor(), $plan->assignment()->academicGroup(), $plan->assignment(), new \DateTimeImmutable())) {
             throw $this->createAccessDeniedException();
         }
-        $this->csrf($request, 'gid_plan_action_'.$id);
+        $this->csrf($request, 'gid_plan_action_' . $id);
         $version = (int) $request->request->get('version', 0);
         $actor = $this->actor();
         try {
@@ -128,13 +134,16 @@ final class GidLessonPlanController extends AbstractController
         if (!$policy->allows($this->actor(), $plan->assignment()->academicGroup(), $plan->assignment(), new \DateTimeImmutable())) {
             throw $this->createAccessDeniedException();
         }
-        $this->csrf($request, 'gid_plan_week_'.$id);
+        $this->csrf($request, 'gid_plan_week_' . $id);
         try {
             $date = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $request->request->get('week_start', ''));
             if (!$date || $date->format('Y-m-d') !== $request->request->getString('week_start')) {
                 throw new \InvalidArgumentException('GID_WEEK_DATE_INVALID');
             }
-            $writer->recordWeek($plan->id(), $this->actor(), $date,
+            $writer->recordWeek(
+                $plan->id(),
+                $this->actor(),
+                $date,
                 (string) $request->request->get('progress', ''),
                 (string) $request->request->get('adjustments', '')
             );
@@ -160,13 +169,16 @@ final class GidLessonPlanController extends AbstractController
         if (!$policy->allows($this->actor(), $plan->assignment()->academicGroup(), $plan->assignment(), new \DateTimeImmutable())) {
             throw $this->createAccessDeniedException();
         }
-        $this->csrf($request, 'gid_week_edit_'.$weekId);
+        $this->csrf($request, 'gid_week_edit_' . $weekId);
         $week = $this->uuidEntity($em, GidWeeklyFollowUp::class, $weekId);
         if (!$week instanceof GidWeeklyFollowUp || !$week->plan()->id()->equals($plan->id())) {
             throw $this->createNotFoundException();
         }
         try {
-            $writer->reviseWeek($week->id(), $this->actor(), (int) $request->request->get('version', 0),
+            $writer->reviseWeek(
+                $week->id(),
+                $this->actor(),
+                (int) $request->request->get('version', 0),
                 (string) $request->request->get('progress', ''),
                 (string) $request->request->get('adjustments', '')
             );
@@ -183,7 +195,7 @@ final class GidLessonPlanController extends AbstractController
         if (!$policy->allows($this->actor(), $plan->assignment()->academicGroup(), $plan->assignment(), new \DateTimeImmutable())) {
             throw $this->createAccessDeniedException();
         }
-        $this->csrf($request, 'gid_week_archive_'.$weekId);
+        $this->csrf($request, 'gid_week_archive_' . $weekId);
         $week = $this->uuidEntity($em, GidWeeklyFollowUp::class, $weekId);
         if (!$week instanceof GidWeeklyFollowUp || !$week->plan()->id()->equals($plan->id())) {
             throw $this->createNotFoundException();

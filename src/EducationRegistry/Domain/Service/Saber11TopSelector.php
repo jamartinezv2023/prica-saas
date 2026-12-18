@@ -26,12 +26,12 @@ final class Saber11TopSelector
         foreach ($candidates as $candidate) {
             foreach (['etc', 'sector', 'application', 'establishment', 'average', 'evaluated'] as $field) {
                 if (!array_key_exists($field, $candidate)) {
-                    throw new \InvalidArgumentException('Missing field: '.$field);
+                    throw new \InvalidArgumentException('Missing field: ' . $field);
                 }
             }
             foreach (['etc', 'sector', 'application', 'establishment'] as $field) {
                 if (!is_string($candidate[$field]) || trim($candidate[$field]) === '') {
-                    throw new \InvalidArgumentException('Invalid field: '.$field);
+                    throw new \InvalidArgumentException('Invalid field: ' . $field);
                 }
                 $candidate[$field] = trim($candidate[$field]);
             }

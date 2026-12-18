@@ -32,12 +32,12 @@ final class AcademicCircuitApiController extends AbstractController
         }
         $a = Uuid::isValid($assignment) ? $em->find(TeachingAssignment::class, Uuid::fromString($assignment)) : null;
         if (!$a instanceof TeachingAssignment || !$policy->allows($user, $a->academicGroup(), $a, new \DateTimeImmutable('today'))) {
-            return $this->privateJson(['error'=>'not_found'], 404);
+            return $this->privateJson(['error' => 'not_found'], 404);
         }
-        $context = ['tenant'=>$user->tenantId()->toRfc4122(),'author'=>$user->id()->toRfc4122(),'assignment'=>$assignment];
+        $context = ['tenant' => $user->tenantId()->toRfc4122(),'author' => $user->id()->toRfc4122(),'assignment' => $assignment];
         $page = $request->query->getInt('page', 1);
         if ($page < 1 || $page > 10000) {
-            return $this->privateJson(['error'=>'invalid_page'], 422);
+            return $this->privateJson(['error' => 'invalid_page'], 422);
         }
         $rows = AcademicCircuit::records($em->getConnection(), $context);
         $wanted = $request->query->getString('record');
@@ -47,18 +47,18 @@ final class AcademicCircuitApiController extends AbstractController
                     return $this->privateJson($this->resource($assignment, $row));
                 }
             }
-            return $this->privateJson(['error'=>'not_found'], 404);
+            return $this->privateJson(['error' => 'not_found'], 404);
         }
-        $links = ['self'=>['href'=>$this->generateUrl('api_academic_circuit', ['assignment'=>$assignment,'page'=>$page])]];
+        $links = ['self' => ['href' => $this->generateUrl('api_academic_circuit', ['assignment' => $assignment,'page' => $page])]];
         if ($page > 1) {
-            $links['prev'] = ['href'=>$this->generateUrl('api_academic_circuit', ['assignment'=>$assignment,'page'=>$page-1])];
+            $links['prev'] = ['href' => $this->generateUrl('api_academic_circuit', ['assignment' => $assignment,'page' => $page - 1])];
         }
-        if (count($rows) > $page*50) {
-            $links['next'] = ['href'=>$this->generateUrl('api_academic_circuit', ['assignment'=>$assignment,'page'=>$page+1])];
+        if (count($rows) > $page * 50) {
+            $links['next'] = ['href' => $this->generateUrl('api_academic_circuit', ['assignment' => $assignment,'page' => $page + 1])];
         }
         return $this->privateJson([
-            'items'=>array_map(fn(array $row): array => $this->resource($assignment, $row), array_slice($rows, ($page-1)*50, 50)),
-            '_links'=>$links,
+            'items' => array_map(fn(array $row): array => $this->resource($assignment, $row), array_slice($rows, ($page - 1) * 50, 50)),
+            '_links' => $links,
         ]);
     }
 
@@ -72,22 +72,22 @@ final class AcademicCircuitApiController extends AbstractController
         $category = (string) $row['category'];
         $details = json_decode((string) $row['details'], true, 512, JSON_THROW_ON_ERROR);
         $links = [
-            'self'=>['href'=>$this->generateUrl('api_academic_circuit', ['assignment'=>$assignment,'record'=>$id])],
-            'collection'=>['href'=>$this->generateUrl('api_academic_circuit', ['assignment'=>$assignment])],
-            'consult'=>['href'=>$this->generateUrl('app_gid_module', ['category'=>$category,'assignment'=>$assignment,'focus'=>$id]).'#record-'.$id],
+            'self' => ['href' => $this->generateUrl('api_academic_circuit', ['assignment' => $assignment,'record' => $id])],
+            'collection' => ['href' => $this->generateUrl('api_academic_circuit', ['assignment' => $assignment])],
+            'consult' => ['href' => $this->generateUrl('app_gid_module', ['category' => $category,'assignment' => $assignment,'focus' => $id]) . '#record-' . $id],
         ];
         return [
-            'id'=>$id, 'category'=>$category, 'scope'=>$row['scope'], 'periodId'=>$row['period_id'],
-            'title'=>$row['title'], 'createdAt'=>$row['created_at'],
-            'alert'=>$category === 'ACADEMIC' ? ($details['alert_level'] ?? null) : null,
-            'status'=>$category === 'IMPROVEMENT' ? ($details['plan_status'] ?? null) : null,
-            '_links'=>$links,
+            'id' => $id, 'category' => $category, 'scope' => $row['scope'], 'periodId' => $row['period_id'],
+            'title' => $row['title'], 'createdAt' => $row['created_at'],
+            'alert' => $category === 'ACADEMIC' ? ($details['alert_level'] ?? null) : null,
+            'status' => $category === 'IMPROVEMENT' ? ($details['plan_status'] ?? null) : null,
+            '_links' => $links,
         ];
     }
 
     /** @param array<string,mixed> $data */
     private function privateJson(array $data, int $status = 200): JsonResponse
     {
-        return new JsonResponse($data, $status, ['Content-Type'=>'application/hal+json; charset=UTF-8', 'Cache-Control'=>'private, no-store', 'Referrer-Policy'=>'no-referrer']);
+        return new JsonResponse($data, $status, ['Content-Type' => 'application/hal+json; charset=UTF-8', 'Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
     }
 }

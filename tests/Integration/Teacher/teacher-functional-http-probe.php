@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Academic\Domain\ValueObject\EducationStage;
 use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
+use App\Academic\Domain\ValueObject\EducationStage;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\{AcademicGrade, AcademicGroup, AcademicYear, Enrollment, SchoolShift, Student, Subject, SubjectArea, TeachingAssignment};
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\{GidLessonPlan, GidLessonPlanRevision, GidWeeklyFollowUp, GidWeeklyFollowUpRevision};
-use App\Identity\Infrastructure\Persistence\Doctrine\Entity\{User, Role, UserRole};
+use App\Identity\Infrastructure\Persistence\Doctrine\Entity\{Role, User, UserRole};
 use App\Kernel;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\{Campus, Institution, Tenant};
 use App\Tests\Support\Database\{EffectiveDatabaseGuard, IsolatedDatabaseLease};
@@ -14,7 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Uid\Uuid;
 
-require dirname(__DIR__, 3).'/vendor/autoload.php';
+require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 function b6Require(bool $ok, string $message): void
 {
@@ -41,7 +41,7 @@ function b6Manager(Kernel $kernel): EntityManagerInterface
 function b6Status(KernelBrowser $browser, int $expected, string $gate): void
 {
     $actual = $browser->getResponse()->getStatusCode();
-    b6Require($actual === $expected, $gate.'|HTTP='.$actual);
+    b6Require($actual === $expected, $gate . '|HTTP=' . $actual);
 }
 
 function b6Html(KernelBrowser $browser): string
@@ -78,23 +78,27 @@ function b6Login(string $email, string $password): KernelBrowser
 /** @return array{Tenant, AcademicGroup, Subject, User, Student} */
 function b6Fixture(EntityManagerInterface $em, string $suffix, string $password): array
 {
-    $tenant = new Tenant('b6-synthetic-'.$suffix, 'B6 Tenant '.$suffix, 'PRO');
+    $tenant = new Tenant('b6-synthetic-' . $suffix, 'B6 Tenant ' . $suffix, 'PRO');
     $tenant->activate();
-    $institution = new Institution($tenant, 'B6 Institution '.$suffix);
-    $campus = new Campus($tenant, $institution, 'B6 Campus '.$suffix);
+    $institution = new Institution($tenant, 'B6 Institution ' . $suffix);
+    $campus = new Campus($tenant, $institution, 'B6 Campus ' . $suffix);
     $today = new DateTimeImmutable('today');
-    $year = new AcademicYear($tenant, (int) $today->format('Y'),
-        $today->setDate((int) $today->format('Y'), 1, 1), $today->setDate((int) $today->format('Y'), 12, 31));
+    $year = new AcademicYear(
+        $tenant,
+        (int) $today->format('Y'),
+        $today->setDate((int) $today->format('Y'), 1, 1),
+        $today->setDate((int) $today->format('Y'), 12, 31)
+    );
     $year->activate();
     $grade = new AcademicGrade($tenant, '10', 'Decimo B6', EducationStage::MEDIA, 10);
-    $shift = new SchoolShift($tenant, $campus, 'AM', 'B6 Jornada '.$suffix);
-    $group = new AcademicGroup($tenant, $year, $grade, $shift, 'B6-'.$suffix, 'B6 Group '.$suffix);
+    $shift = new SchoolShift($tenant, $campus, 'AM', 'B6 Jornada ' . $suffix);
+    $group = new AcademicGroup($tenant, $year, $grade, $shift, 'B6-' . $suffix, 'B6 Group ' . $suffix);
     $area = new SubjectArea($tenant, 'SCI', 'B6 Ciencias');
-    $subject = new Subject($tenant, $area, 'PHY', 'B6 Fisica '.$suffix);
-    $user = new User($tenant, 'b6-'.$suffix.'@example.test', password_hash($password, PASSWORD_BCRYPT));
+    $subject = new Subject($tenant, $area, 'PHY', 'B6 Fisica ' . $suffix);
+    $user = new User($tenant, 'b6-' . $suffix . '@example.test', password_hash($password, PASSWORD_BCRYPT));
     $user->activate();
     $user->confirmPasswordChange();
-    $student = new Student($tenant, 'B6-'.$suffix, 'Student'.$suffix, 'Synthetic', 'TI', $suffix === 'A' ? '9910000001' : '9910000002', 'student-'.$suffix.'@example.test');
+    $student = new Student($tenant, 'B6-' . $suffix, 'Student' . $suffix, 'Synthetic', 'TI', $suffix === 'A' ? '9910000001' : '9910000002', 'student-' . $suffix . '@example.test');
     $enrollment = new Enrollment($tenant, $student, $group, $today);
     foreach ([$tenant, $institution, $campus, $year, $grade, $shift, $group, $area, $subject, $user, $student, $enrollment] as $entity) {
         $em->persist($entity);
@@ -186,7 +190,9 @@ try {
     $verify = new Kernel('test', false);
     $db = b6Manager($verify);
     $account = $db->find(User::class, Uuid::fromString($teacherId));
-    if (!$account instanceof User) { throw new RuntimeException('ACCOUNT_NOT_PERSISTED'); }
+    if (!$account instanceof User) {
+        throw new RuntimeException('ACCOUNT_NOT_PERSISTED');
+    }
     b6Require(in_array('ROLE_TEACHER', $account->getRoles(), true), 'ROLE_NOT_PERSISTED');
     $assignments = $db->getRepository(TeachingAssignment::class)->findBy(['teacher' => $account]);
     b6Require(count($assignments) === 1, 'ASSIGNMENT_COUNT');
@@ -195,11 +201,16 @@ try {
     $assignmentId = $assignment->id()->toRfc4122();
     $today = new DateTimeImmutable('today');
     b6Require((new TeacherAssignmentAccessPolicy())->allows(
-        $account, $assignment->academicGroup(), $assignment, $today
+        $account,
+        $assignment->academicGroup(),
+        $assignment,
+        $today
     ), 'PERSISTED_ASSIGNMENT_POLICY_DENIED');
     $gates['PERSISTED_ASSIGNMENT_POLICY'] = true;
     $persistedStudent = $db->find(Student::class, $studentA->id());
-    if (!$persistedStudent instanceof Student) { throw new RuntimeException('STUDENT_NOT_PERSISTED'); }
+    if (!$persistedStudent instanceof Student) {
+        throw new RuntimeException('STUDENT_NOT_PERSISTED');
+    }
     $enrollment = $db->getRepository(Enrollment::class)->findOneBy([
         'tenant' => $account->tenant(),
         'academicGroup' => $assignment->academicGroup(),
@@ -216,14 +227,14 @@ try {
     b6Status($browser, 200, 'GID_WORKSPACE');
     $html = b6Html($browser);
     foreach (['B6 Institution A', 'B6 Campus A', 'B6 Jornada A', 'Decimo B6', 'B6-A', 'B6 Fisica A', (new DateTimeImmutable())->format('Y')] as $marker) {
-        b6Require(str_contains($html, $marker), 'CONTEXT_MISSING='.$marker);
+        b6Require(str_contains($html, $marker), 'CONTEXT_MISSING=' . $marker);
     }
     $gates['CONTEXT_RENDERED'] = true;
     b6Require(str_contains($html, $studentA->fullName()) && !str_contains($html, $studentB->fullName()) && !str_contains($html, $otherStudent->fullName()), 'STUDENT_ISOLATION');
     $gates['STUDENT_ISOLATION'] = true;
-    b6Require($browser->getCrawler()->filter('select#gid-assignment option[value="'.$assignmentId.'"]')->count() === 1, 'OWN_ASSIGNMENT_OPTION_MISSING');
-    b6Require($browser->getCrawler()->filter('select#gid-assignment option[value="'.$foreignId.'"]')->count() === 0, 'FOREIGN_ASSIGNMENT_OPTION_VISIBLE');
-    b6Require($browser->getCrawler()->filter('select#gid-assignment option[value="'.$otherId.'"]')->count() === 0, 'OTHER_ASSIGNMENT_OPTION_VISIBLE');
+    b6Require($browser->getCrawler()->filter('select#gid-assignment option[value="' . $assignmentId . '"]')->count() === 1, 'OWN_ASSIGNMENT_OPTION_MISSING');
+    b6Require($browser->getCrawler()->filter('select#gid-assignment option[value="' . $foreignId . '"]')->count() === 0, 'FOREIGN_ASSIGNMENT_OPTION_VISIBLE');
+    b6Require($browser->getCrawler()->filter('select#gid-assignment option[value="' . $otherId . '"]')->count() === 0, 'OTHER_ASSIGNMENT_OPTION_VISIBLE');
     $token = b6Token($browser, 'form[action="/gid"] input[name="_token"]');
     $browser->request('POST', '/gid', ['_token' => $token, 'assignment' => $assignmentId, 'q' => 'StudentA']);
     b6Status($browser, 200, 'OWN_ASSIGNMENT_FILTER');
@@ -278,8 +289,8 @@ try {
     $browser->request('GET', $planUrl);
     b6Status($browser, 200, 'PLAN_REOPENED');
     b6Require(str_contains(b6Html($browser), 'Experimento sintetico de fuerzas'), 'PLAN_CONTENT');
-    $weekToken = b6Token($browser, 'form[action="'.$planUrl.'/weeks"] input[name="_token"]');
-    $browser->request('POST', $planUrl.'/weeks', [
+    $weekToken = b6Token($browser, 'form[action="' . $planUrl . '/weeks"] input[name="_token"]');
+    $browser->request('POST', $planUrl . '/weeks', [
         '_token' => $weekToken,
         'week_start' => (new DateTimeImmutable('today'))->modify('monday this week')->format('Y-m-d'),
         'progress' => 'B6 avance semanal sintetico', 'adjustments' => 'B6 ajuste sintetico',
@@ -292,12 +303,16 @@ try {
     $verify = new Kernel('test', false);
     $db = b6Manager($verify);
     $plan = $db->find(GidLessonPlan::class, Uuid::fromString($planId));
-    if (!$plan instanceof GidLessonPlan) { throw new RuntimeException('PLAN_NOT_PERSISTED'); }
+    if (!$plan instanceof GidLessonPlan) {
+        throw new RuntimeException('PLAN_NOT_PERSISTED');
+    }
     b6Require($plan->assignment()->id()->toRfc4122() === $assignmentId && $plan->title() === 'B6 Plan Fisica', 'PLAN_WRONG_CONTEXT');
     b6Require($db->getRepository(GidLessonPlanRevision::class)->count(['plan' => $plan]) === 1, 'PLAN_REVISION_MISSING');
     $gates['PLAN_PERSISTED'] = true;
     $week = $db->getRepository(GidWeeklyFollowUp::class)->findOneBy(['plan' => $plan]);
-    if (!$week instanceof GidWeeklyFollowUp) { throw new RuntimeException('WEEK_NOT_PERSISTED'); }
+    if (!$week instanceof GidWeeklyFollowUp) {
+        throw new RuntimeException('WEEK_NOT_PERSISTED');
+    }
     b6Require($week->progress() === 'B6 avance semanal sintetico', 'WEEK_WRONG_VALUE');
     b6Require($db->getRepository(GidWeeklyFollowUpRevision::class)->count(['followUp' => $week]) === 1, 'WEEK_REVISION_MISSING');
     $gates['WEEK_PERSISTED'] = true;
@@ -308,9 +323,9 @@ try {
     b6Status($foreignBrowser, 404, 'FOREIGN_PLAN');
     $gates['PLAN_ISOLATION'] = true;
 
-    $adminBrowser->request('GET', '/teaching-assignments/'.$assignmentId.'/edit');
+    $adminBrowser->request('GET', '/teaching-assignments/' . $assignmentId . '/edit');
     b6Status($adminBrowser, 200, 'ASSIGNMENT_EDIT');
-    $adminBrowser->request('POST', '/teaching-assignments/'.$assignmentId.'/edit', [
+    $adminBrowser->request('POST', '/teaching-assignments/' . $assignmentId . '/edit', [
         '_token' => b6Token($adminBrowser, 'form input[name="_token"]'), 'starts_on' => '', 'ends_on' => '',
     ]);
     b6Status($adminBrowser, 302, 'ASSIGNMENT_DEACTIVATED');
@@ -324,7 +339,7 @@ try {
         '_token' => $planToken, 'assignment_id' => $assignmentId, 'title' => 'Denied',
     ]);
     b6Status($browser, 404, 'REVOKED_ASSIGNMENT_WRITE');
-    $browser->request('POST', $planUrl.'/weeks', ['_token' => $weekToken, 'week_start' => (new DateTimeImmutable('today'))->modify('monday this week')->format('Y-m-d'), 'progress' => 'Denied']);
+    $browser->request('POST', $planUrl . '/weeks', ['_token' => $weekToken, 'week_start' => (new DateTimeImmutable('today'))->modify('monday this week')->format('Y-m-d'), 'progress' => 'Denied']);
     b6Status($browser, 403, 'REVOKED_WEEK_WRITE');
     $gates['REVOKED_ASSIGNMENT_BLOCKED'] = true;
     $browser->request('GET', $planUrl);
@@ -333,9 +348,9 @@ try {
     $gates['HISTORY_PRESERVED'] = true;
     $gates['EPHEMERAL_DATABASE_CONFIRMED'] = true;
     $gates['SYNTHETIC_DATA_ONLY'] = true;
-    echo json_encode($gates, JSON_THROW_ON_ERROR).PHP_EOL;
+    echo json_encode($gates, JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
-    fwrite(STDERR, 'B6_PROBE_ERROR='.$error->getMessage().PHP_EOL);
+    fwrite(STDERR, 'B6_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
     exit(2);
 } finally {
     $kernel->shutdown();

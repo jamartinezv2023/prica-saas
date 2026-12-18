@@ -33,6 +33,5 @@ final readonly class EvidenceReceipt
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $renderedAt,
         public array $supports,
-    ) {
-    }
+    ) {}
 }

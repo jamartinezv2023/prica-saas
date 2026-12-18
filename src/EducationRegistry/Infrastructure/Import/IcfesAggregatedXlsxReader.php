@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\EducationRegistry\Infrastructure\Import;
 
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use RuntimeException;
 
 final class IcfesAggregatedXlsxReader

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Tracking\Application\Query;
 
 use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicGroup;
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Subject;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Subject;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
-use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceAcademicContext;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
+use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceAcademicContext;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -30,9 +30,9 @@ final readonly class TeacherEnvironmentalContext
     public function build(EntityManagerInterface $em, User $user, \DateTimeImmutable $today): array
     {
         $tenant = $user->tenant();
-        $data = ['groups'=>[], 'subjects'=>[], 'students'=>[], 'assignments'=>[], 'enrollments'=>[], 'evidences'=>[], 'evidenceScope'=>[], 'scope'=>[]];
+        $data = ['groups' => [], 'subjects' => [], 'students' => [], 'assignments' => [], 'enrollments' => [], 'evidences' => [], 'evidenceScope' => [], 'scope' => []];
         foreach ($em->getRepository(TeachingAssignment::class)->findBy([
-            'tenant'=>$tenant, 'teacher'=>$user, 'active'=>true,
+            'tenant' => $tenant, 'teacher' => $user, 'active' => true,
         ]) as $assignment) {
             $group = $assignment->academicGroup();
             if (!$this->policy->allows($user, $group, $assignment, $today)) {
@@ -47,7 +47,7 @@ final readonly class TeacherEnvironmentalContext
         }
         foreach ($data['groups'] as $g => $group) {
             foreach ($em->getRepository(Enrollment::class)->findBy([
-                'tenant'=>$tenant, 'academicGroup'=>$group, 'status'=>Enrollment::STATUS_ACTIVE,
+                'tenant' => $tenant, 'academicGroup' => $group, 'status' => Enrollment::STATUS_ACTIVE,
             ]) as $enrollment) {
                 $student = $enrollment->student();
                 if (!$enrollment->tenant()->id()->equals($tenant->id())
@@ -62,12 +62,12 @@ final readonly class TeacherEnvironmentalContext
                 $data['enrollments'][$g][$i] = $enrollment;
             }
             $data['scope'][$g] = [
-                'subjects'=>array_keys($data['assignments'][$g]),
-                'students'=>array_keys($data['enrollments'][$g] ?? []),
+                'subjects' => array_keys($data['assignments'][$g]),
+                'students' => array_keys($data['enrollments'][$g] ?? []),
             ];
             foreach ($data['assignments'][$g] as $s => $assignments) {
                 foreach ($em->getRepository(EvidenceAcademicContext::class)->findBy([
-                    'tenant'=>$tenant, 'academicGroup'=>$group, 'subject'=>$data['subjects'][$s],
+                    'tenant' => $tenant, 'academicGroup' => $group, 'subject' => $data['subjects'][$s],
                 ]) as $context) {
                     $evidence = $context->evidence();
                     $e = $evidence->id()->toRfc4122();
@@ -80,10 +80,10 @@ final readonly class TeacherEnvironmentalContext
                 }
             }
         }
-        uasort($data['groups'], static fn (AcademicGroup $a, AcademicGroup $b): int => strcasecmp($a->name(), $b->name()));
-        uasort($data['subjects'], static fn (Subject $a, Subject $b): int => strcasecmp($a->name(), $b->name()));
-        uasort($data['students'], static fn (Student $a, Student $b): int => strcasecmp($a->fullName(), $b->fullName()));
-        uasort($data['evidences'], static fn (Evidence $a, Evidence $b): int => strcasecmp($a->title(), $b->title()));
+        uasort($data['groups'], static fn(AcademicGroup $a, AcademicGroup $b): int => strcasecmp($a->name(), $b->name()));
+        uasort($data['subjects'], static fn(Subject $a, Subject $b): int => strcasecmp($a->name(), $b->name()));
+        uasort($data['students'], static fn(Student $a, Student $b): int => strcasecmp($a->fullName(), $b->fullName()));
+        uasort($data['evidences'], static fn(Evidence $a, Evidence $b): int => strcasecmp($a->title(), $b->title()));
         return $data;
     }
 

@@ -33,8 +33,7 @@ final readonly class SyncController
         private PullSyncService $pullService,
         private AuthenticatedSyncTenant $authenticatedTenant,
         private SyncTenantAccessPolicy $tenantAccessPolicy
-    ) {
-    }
+    ) {}
 
     #[Route(
         '/api/v1/sync/push',

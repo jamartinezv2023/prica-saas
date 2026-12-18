@@ -5,19 +5,19 @@ declare(strict_types=1);
 use App\Academic\Domain\ValueObject\EducationStage;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\{AcademicGrade, AcademicGroup, AcademicPeriod, AcademicYear, Enrollment, SchoolShift, Student, Subject, SubjectArea, TeachingAssignment};
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\{GidPedagogicalEntry};
-use App\Identity\Infrastructure\Persistence\Doctrine\Entity\{User, Role, UserRole};
+use App\Identity\Infrastructure\Persistence\Doctrine\Entity\{Role, User, UserRole};
 use App\Kernel;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\{Campus, Institution, Tenant};
+use App\Tests\Support\Database\{EffectiveDatabaseGuard, IsolatedDatabaseLease};
 use App\Tracking\Domain\Model\TrackingRecord;
 use App\Tracking\Domain\ValueObject\TrackingCategory;
 use App\Tracking\Infrastructure\Persistence\Doctrine\Mapper\TrackingRecordMapper;
 use App\Tracking\Infrastructure\Persistence\Doctrine\Repository\DoctrineTrackingRecordRepository;
-use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\{Campus, Institution, Tenant};
-use App\Tests\Support\Database\{EffectiveDatabaseGuard, IsolatedDatabaseLease};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Uid\Uuid;
 
-require dirname(__DIR__, 3).'/vendor/autoload.php';
+require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 function b603Require(bool $ok, string $message): void
 {
@@ -44,7 +44,7 @@ function b603Manager(Kernel $kernel): EntityManagerInterface
 function b603Status(KernelBrowser $browser, int $expected, string $gate): void
 {
     $actual = $browser->getResponse()->getStatusCode();
-    b603Require($actual === $expected, $gate.'|HTTP='.$actual);
+    b603Require($actual === $expected, $gate . '|HTTP=' . $actual);
 }
 
 function b603Html(KernelBrowser $browser): string
@@ -81,23 +81,27 @@ function b603Login(string $email, string $password): KernelBrowser
 /** @return array{Tenant, AcademicGroup, Subject, User, Student} */
 function b603Fixture(EntityManagerInterface $em, string $suffix, string $password): array
 {
-    $tenant = new Tenant('b603-synthetic-'.$suffix, 'B6 Tenant '.$suffix, 'PRO');
+    $tenant = new Tenant('b603-synthetic-' . $suffix, 'B6 Tenant ' . $suffix, 'PRO');
     $tenant->activate();
-    $institution = new Institution($tenant, 'B6 Institution '.$suffix);
-    $campus = new Campus($tenant, $institution, 'B6 Campus '.$suffix);
+    $institution = new Institution($tenant, 'B6 Institution ' . $suffix);
+    $campus = new Campus($tenant, $institution, 'B6 Campus ' . $suffix);
     $today = new DateTimeImmutable('today');
-    $year = new AcademicYear($tenant, (int) $today->format('Y'),
-        $today->setDate((int) $today->format('Y'), 1, 1), $today->setDate((int) $today->format('Y'), 12, 31));
+    $year = new AcademicYear(
+        $tenant,
+        (int) $today->format('Y'),
+        $today->setDate((int) $today->format('Y'), 1, 1),
+        $today->setDate((int) $today->format('Y'), 12, 31)
+    );
     $year->activate();
     $grade = new AcademicGrade($tenant, '10', 'Decimo B6', EducationStage::MEDIA, 10);
-    $shift = new SchoolShift($tenant, $campus, 'AM', 'B6 Jornada '.$suffix);
-    $group = new AcademicGroup($tenant, $year, $grade, $shift, 'B6-'.$suffix, 'B6 Group '.$suffix);
+    $shift = new SchoolShift($tenant, $campus, 'AM', 'B6 Jornada ' . $suffix);
+    $group = new AcademicGroup($tenant, $year, $grade, $shift, 'B6-' . $suffix, 'B6 Group ' . $suffix);
     $area = new SubjectArea($tenant, 'SCI', 'B6 Ciencias');
-    $subject = new Subject($tenant, $area, 'PHY', 'B6 Fisica '.$suffix);
-    $user = new User($tenant, 'b603-'.$suffix.'@example.test', password_hash($password, PASSWORD_BCRYPT));
+    $subject = new Subject($tenant, $area, 'PHY', 'B6 Fisica ' . $suffix);
+    $user = new User($tenant, 'b603-' . $suffix . '@example.test', password_hash($password, PASSWORD_BCRYPT));
     $user->activate();
     $user->confirmPasswordChange();
-    $student = new Student($tenant, 'B6-'.$suffix, 'Student'.$suffix, 'Synthetic', 'TI', $suffix === 'A' ? '9910000001' : '9910000002', 'student-'.$suffix.'@example.test');
+    $student = new Student($tenant, 'B6-' . $suffix, 'Student' . $suffix, 'Synthetic', 'TI', $suffix === 'A' ? '9910000001' : '9910000002', 'student-' . $suffix . '@example.test');
     $enrollment = new Enrollment($tenant, $student, $group, $today);
     foreach ([$tenant, $institution, $campus, $year, $grade, $shift, $group, $area, $subject, $user, $student, $enrollment] as $entity) {
         $em->persist($entity);
@@ -121,8 +125,12 @@ try {
     $futureEnrollment = new Enrollment($tenant, $future, $group, $today->modify('+1 day'));
     // Additional synthetic history cases recovered from the R6 security contracts.
     $unassignedGroup = new AcademicGroup($tenant, $group->academicYear(), $group->academicGrade(), $group->schoolShift(), 'B603-NO', 'B603 Unassigned group');
-    $pastYear = new AcademicYear($tenant, (int)$today->format('Y')-1,
-        $today->setDate((int)$today->format('Y')-1, 1, 1), $today->setDate((int)$today->format('Y')-1, 12, 31));
+    $pastYear = new AcademicYear(
+        $tenant,
+        (int) $today->format('Y') - 1,
+        $today->setDate((int) $today->format('Y') - 1, 1, 1),
+        $today->setDate((int) $today->format('Y') - 1, 12, 31)
+    );
     $pastYear->activate();
     $expiredGroup = new AcademicGroup($tenant, $pastYear, $group->academicGrade(), $group->schoolShift(), 'B603-PAST', 'B603 Expired group');
     $expiredAssignment = new TeachingAssignment($tenant, $teacher, $subject, $expiredGroup, $pastYear->startsOn(), $pastYear->endsOn());
@@ -173,12 +181,22 @@ try {
         [$second, TrackingCategory::PEDAGOGICAL_HISTORY, 'B603 OTHER STUDENT HISTORY'],
         [$student, TrackingCategory::INCLUSION_PIAR, 'B603 PRIVATE PIAR CATEGORY'],
     ] as [$historyStudent, $historyCategory, $historyTitle]) {
-        $tracking->save(new TrackingRecord(Uuid::v7()->toRfc4122(), $tenant->id()->toRfc4122(),
-            $historyStudent->id()->toRfc4122(), $teacher->id()->toRfc4122(), $historyCategory,
-            $historyTitle, 'Synthetic tracking record', $now, $now));
+        $tracking->save(new TrackingRecord(
+            Uuid::v7()->toRfc4122(),
+            $tenant->id()->toRfc4122(),
+            $historyStudent->id()->toRfc4122(),
+            $teacher->id()->toRfc4122(),
+            $historyCategory,
+            $historyTitle,
+            'Synthetic tracking record',
+            $now,
+            $now
+        ));
     }
     $ownEnrollment = $em->getRepository(Enrollment::class)->findOneBy(['student' => $student, 'academicGroup' => $group]);
-    if (!$ownEnrollment instanceof Enrollment) { throw new RuntimeException('FIXTURE_ENROLLMENT_NOT_FOUND'); }
+    if (!$ownEnrollment instanceof Enrollment) {
+        throw new RuntimeException('FIXTURE_ENROLLMENT_NOT_FOUND');
+    }
     $privateEntry = new GidPedagogicalEntry($otherAssignment, $ownEnrollment, $period, $other, 'ASSESSMENT', 'B603 OTHER PRIVATE', null);
     $em->persist($privateEntry);
     $em->flush();
@@ -198,7 +216,7 @@ try {
     b603Status($anonymous, 302, 'ANONYMOUS_COLLECTIVE');
     $unprivileged = b603Login($noRole->email(), $password);
     foreach (['/gid/pedagogical','/gid/collective'] as $route) {
-        $unprivileged->request('POST', $route, ['assignment'=>$noRoleAssignment->id()->toRfc4122(), 'student'=>$studentId]);
+        $unprivileged->request('POST', $route, ['assignment' => $noRoleAssignment->id()->toRfc4122(), 'student' => $studentId]);
         b603Status($unprivileged, 403, 'NO_ROLE');
     }
     $gates['ROLE_GUARD'] = true;
@@ -211,184 +229,193 @@ try {
     $reader = b603Login($readerOnly->email(), $password);
     $reader->request('GET', $historyUrl);
     b603Status($reader, 200, 'HISTORY_READER_WITHOUT_ASSIGNMENT');
-    b603Require($reader->getCrawler()->filter('#group_id option')->count()===1, 'HISTORY_READER_GROUP_LEAK');
-    $reader->request('GET', $historyUrl, ['group_id'=>$groupId]);
+    b603Require($reader->getCrawler()->filter('#group_id option')->count() === 1, 'HISTORY_READER_GROUP_LEAK');
+    $reader->request('GET', $historyUrl, ['group_id' => $groupId]);
     b603Status($reader, 404, 'HISTORY_READER_DIRECT_SCOPE');
     $browser->request('GET', $historyUrl);
     b603Status($browser, 200, 'HISTORY_GROUPS');
-    b603Require($browser->getCrawler()->filter('#group_id option')->count()===2, 'HISTORY_GROUP_SCOPE');
+    b603Require($browser->getCrawler()->filter('#group_id option')->count() === 2, 'HISTORY_GROUP_SCOPE');
     foreach ([$unassignedGroup->id()->toRfc4122(), $expiredGroup->id()->toRfc4122(), $foreignGroup->id()->toRfc4122(),
         Uuid::v4()->toRfc4122(), 'not-a-uuid'] as $invalidGroup) {
-        $browser->request('GET', $historyUrl, ['group_id'=>$invalidGroup]);
+        $browser->request('GET', $historyUrl, ['group_id' => $invalidGroup]);
         b603Status($browser, 404, 'HISTORY_DIRECT_GROUP_SCOPE');
     }
-    $browser->request('GET', $historyUrl, ['group_id'=>$groupId]);
+    $browser->request('GET', $historyUrl, ['group_id' => $groupId]);
     b603Status($browser, 200, 'HISTORY_STUDENT_OPTIONS');
-    b603Require($browser->getCrawler()->filter('#student_id option')->count()===3, 'HISTORY_STUDENT_OPTIONS_SCOPE');
+    b603Require($browser->getCrawler()->filter('#student_id option')->count() === 3, 'HISTORY_STUDENT_OPTIONS_SCOPE');
     foreach ([$withdrawn->id()->toRfc4122(), $future->id()->toRfc4122(), $inactiveStudent->id()->toRfc4122(),
         $outsideStudent->id()->toRfc4122(), $foreignStudent->id()->toRfc4122(), Uuid::v4()->toRfc4122(),
         'not-a-uuid'] as $invalidStudent) {
-        $browser->request('GET', $historyUrl, ['group_id'=>$groupId, 'student_id'=>$invalidStudent]);
+        $browser->request('GET', $historyUrl, ['group_id' => $groupId, 'student_id' => $invalidStudent]);
         b603Status($browser, 404, 'HISTORY_DIRECT_STUDENT_SCOPE');
     }
-    $browser->request('GET', $historyUrl, ['group_id'=>$groupId, 'student_id'=>$studentId]);
+    $browser->request('GET', $historyUrl, ['group_id' => $groupId, 'student_id' => $studentId]);
     b603Status($browser, 200, 'HISTORY_AUTHORIZED_READ');
     $historyHtml = b603Html($browser);
     b603Require(str_contains($historyHtml, 'B603 AUTHORIZED HISTORY')
         && !str_contains($historyHtml, 'B603 OTHER STUDENT HISTORY')
         && !str_contains($historyHtml, 'B603 PRIVATE PIAR CATEGORY'), 'HISTORY_RECORD_SCOPE');
-    b603Require(str_contains((string)$browser->getResponse()->headers->get('Cache-Control'),'no-store')
-        && $browser->getResponse()->headers->get('Referrer-Policy')==='no-referrer', 'HISTORY_PRIVATE_HEADERS');
+    b603Require(str_contains((string) $browser->getResponse()->headers->get('Cache-Control'), 'no-store')
+        && $browser->getResponse()->headers->get('Referrer-Policy') === 'no-referrer', 'HISTORY_PRIVATE_HEADERS');
     $gates['R6_HISTORY_ISOLATION'] = true;
     $browser->request('GET', '/gid');
     b603Status($browser, 200, 'WORKSPACE');
     $collectiveToken = b603Token($browser, 'form[action="/gid/collective"] input[name="_token"]');
     $filterToken = b603Token($browser, 'form[action="/gid"] input[name="_token"]');
-    $browser->request('POST','/gid',['_token'=>$filterToken,'assignment'=>$assignmentId,'student'=>$studentId]);
-    b603Status($browser,200,'STUDENT_WORKSPACE');
+    $browser->request('POST', '/gid', ['_token' => $filterToken,'assignment' => $assignmentId,'student' => $studentId]);
+    b603Status($browser, 200, 'STUDENT_WORKSPACE');
     $token = b603Token($browser, 'form[action="/gid/pedagogical"] input[name="_token"]');
-    $view = ['_token'=>$token,'assignment'=>$assignmentId,'student'=>$studentId];
-    $browser->request('POST','/gid/pedagogical',$view);
-    b603Status($browser,200,'INDIVIDUAL_FORM');
+    $view = ['_token' => $token,'assignment' => $assignmentId,'student' => $studentId];
+    $browser->request('POST', '/gid/pedagogical', $view);
+    b603Status($browser, 200, 'INDIVIDUAL_FORM');
     $html = b603Html($browser);
-    b603Require(str_contains($html,'B603 Active period') && !str_contains($html,'B603 Closed period')
-        && !str_contains($html,'B603 Foreign period') && !str_contains($html,'B603 OTHER PRIVATE'), 'INDIVIDUAL_CONTEXT');
-    b603Require(str_contains((string)$browser->getResponse()->headers->get('Cache-Control'),'no-store'), 'HISTORY_CACHE_POLICY');
+    b603Require(str_contains($html, 'B603 Active period') && !str_contains($html, 'B603 Closed period')
+        && !str_contains($html, 'B603 Foreign period') && !str_contains($html, 'B603 OTHER PRIVATE'), 'INDIVIDUAL_CONTEXT');
+    b603Require(str_contains((string) $browser->getResponse()->headers->get('Cache-Control'), 'no-store'), 'HISTORY_CACHE_POLICY');
     $gates['INDIVIDUAL_CONTEXT'] = true;
-    $base = $view + ['action'=>'save','period'=>$periodId,'kind'=>'ASSESSMENT','parent'=>'','content'=>'B603 formative assessment'];
-    $browser->request('POST','/gid/pedagogical',array_replace($base,['_token'=>'invalid']));
-    b603Status($browser,403,'INDIVIDUAL_CSRF');
+    $base = $view + ['action' => 'save','period' => $periodId,'kind' => 'ASSESSMENT','parent' => '','content' => 'B603 formative assessment'];
+    $browser->request('POST', '/gid/pedagogical', array_replace($base, ['_token' => 'invalid']));
+    b603Status($browser, 403, 'INDIVIDUAL_CSRF');
     foreach ([$otherAssignment,$foreignAssignment] as $denied) {
-        $browser->request('POST','/gid/pedagogical',array_replace($base,['assignment'=>$denied->id()->toRfc4122()]));
-        b603Status($browser,404,'ASSIGNMENT_SCOPE');
+        $browser->request('POST', '/gid/pedagogical', array_replace($base, ['assignment' => $denied->id()->toRfc4122()]));
+        b603Status($browser, 404, 'ASSIGNMENT_SCOPE');
     }
     foreach ([$foreignStudent,$withdrawn,$future] as $denied) {
-        $browser->request('POST','/gid/pedagogical',array_replace($base,['student'=>$denied->id()->toRfc4122()]));
-        b603Status($browser,404,'ENROLLMENT_SCOPE');
+        $browser->request('POST', '/gid/pedagogical', array_replace($base, ['student' => $denied->id()->toRfc4122()]));
+        b603Status($browser, 404, 'ENROLLMENT_SCOPE');
     }
     foreach ([$closed,$foreignPeriod] as $denied) {
-        $browser->request('POST','/gid/pedagogical',array_replace($base,['period'=>$denied->id()->toRfc4122()]));
-        b603Status($browser,404,'PERIOD_SCOPE');
+        $browser->request('POST', '/gid/pedagogical', array_replace($base, ['period' => $denied->id()->toRfc4122()]));
+        b603Status($browser, 404, 'PERIOD_SCOPE');
     }
-    $browser->request('POST','/gid/pedagogical',array_replace($base,['action'=>'delete']));
-    b603Status($browser,400,'UNKNOWN_ACTION');
-    $browser->request('POST','/gid/pedagogical',array_replace($base,['kind'=>'ALERT','parent'=>$privateId]));
-    b603Status($browser,404,'FOREIGN_PARENT');
-    foreach ([['kind'=>'OUTCOME'],['content'=>''],['content'=>str_repeat('x',12001)]] as $invalid) {
-        $browser->request('POST','/gid/pedagogical',array_replace($base,$invalid));
-        b603Status($browser,422,'SEMANTIC_VALIDATION');
+    $browser->request('POST', '/gid/pedagogical', array_replace($base, ['action' => 'delete']));
+    b603Status($browser, 400, 'UNKNOWN_ACTION');
+    $browser->request('POST', '/gid/pedagogical', array_replace($base, ['kind' => 'ALERT','parent' => $privateId]));
+    b603Status($browser, 404, 'FOREIGN_PARENT');
+    foreach ([['kind' => 'OUTCOME'],['content' => ''],['content' => str_repeat('x', 12001)]] as $invalid) {
+        $browser->request('POST', '/gid/pedagogical', array_replace($base, $invalid));
+        b603Status($browser, 422, 'SEMANTIC_VALIDATION');
     }
     $gates['INDIVIDUAL_INVALID_BLOCKED'] = true;
     $parent = '';
     $ids = [];
     foreach (['ASSESSMENT','ALERT','INTERVENTION','OUTCOME'] as $kind) {
-        $browser->request('POST','/gid/pedagogical',array_replace($base,['kind'=>$kind,'parent'=>$parent,'content'=>'B603 '.$kind]));
-        b603Status($browser,303,'PERSIST_'.$kind);
-        $browser->request('POST','/gid/pedagogical',$view);
-        b603Status($browser,200,'REOPEN_'.$kind);
-        b603Require(str_contains(b603Html($browser),'B603 '.$kind),'HISTORY_'.$kind);
+        $browser->request('POST', '/gid/pedagogical', array_replace($base, ['kind' => $kind,'parent' => $parent,'content' => 'B603 ' . $kind]));
+        b603Status($browser, 303, 'PERSIST_' . $kind);
+        $browser->request('POST', '/gid/pedagogical', $view);
+        b603Status($browser, 200, 'REOPEN_' . $kind);
+        b603Require(str_contains(b603Html($browser), 'B603 ' . $kind), 'HISTORY_' . $kind);
         $verify = new Kernel('test', false);
         $db = b603Manager($verify);
-        $persistedTeacher = $db->find(User::class,$teacherId);
-        if (!$persistedTeacher instanceof User) { throw new RuntimeException('TEACHER_NOT_FOUND'); }
-        $rows = $db->getRepository(GidPedagogicalEntry::class)->findBy(['author'=>$persistedTeacher,'kind'=>$kind]);
-        b603Require(count($rows)===1,'EXACT_INDIVIDUAL_COUNT');
+        $persistedTeacher = $db->find(User::class, $teacherId);
+        if (!$persistedTeacher instanceof User) {
+            throw new RuntimeException('TEACHER_NOT_FOUND');
+        }
+        $rows = $db->getRepository(GidPedagogicalEntry::class)->findBy(['author' => $persistedTeacher,'kind' => $kind]);
+        b603Require(count($rows) === 1, 'EXACT_INDIVIDUAL_COUNT');
         $row = $rows[0];
-        b603Require($row->assignment()->id()->toRfc4122()===$assignmentId
-            && $row->enrollment()->student()->id()->toRfc4122()===$studentId
-            && $row->period()->id()->toRfc4122()===$periodId
+        b603Require($row->assignment()->id()->toRfc4122() === $assignmentId
+            && $row->enrollment()->student()->id()->toRfc4122() === $studentId
+            && $row->period()->id()->toRfc4122() === $periodId
             && $row->author()->id()->equals($teacherId)
-            && ($row->parent()?->id()->toRfc4122() ?? '')===$parent
-            && $row->content()==='B603 '.$kind,'PERSISTED_CONTEXT_'.$kind);
+            && ($row->parent()?->id()->toRfc4122() ?? '') === $parent
+            && $row->content() === 'B603 ' . $kind, 'PERSISTED_CONTEXT_' . $kind);
         $parent = $row->id()->toRfc4122();
         $ids[] = $parent;
         $verify->shutdown();
     }
     $gates['CHAIN_PERSISTED'] = true;
-    $browser->request('POST','/gid/pedagogical',array_replace($base,['student'=>$secondId,'kind'=>'ALERT','parent'=>$ids[0]]));
-    b603Status($browser,404,'CROSS_STUDENT_PARENT');
-    $browser->request('POST','/gid/pedagogical',array_replace($base,['kind'=>'OUTCOME','parent'=>$ids[0]]));
-    b603Status($browser,422,'WRONG_PARENT_KIND');
+    $browser->request('POST', '/gid/pedagogical', array_replace($base, ['student' => $secondId,'kind' => 'ALERT','parent' => $ids[0]]));
+    b603Status($browser, 404, 'CROSS_STUDENT_PARENT');
+    $browser->request('POST', '/gid/pedagogical', array_replace($base, ['kind' => 'OUTCOME','parent' => $ids[0]]));
+    b603Status($browser, 422, 'WRONG_PARENT_KIND');
     $gates['CHAIN_CONTEXT_BLOCKED'] = true;
-    $collective = ['_token'=>$collectiveToken,'assignment'=>$assignmentId];
-    $browser->request('POST','/gid/collective',$collective);
-    b603Status($browser,200,'COLLECTIVE_FORM');
+    $collective = ['_token' => $collectiveToken,'assignment' => $assignmentId];
+    $browser->request('POST', '/gid/collective', $collective);
+    b603Status($browser, 200, 'COLLECTIVE_FORM');
     $html = b603Html($browser);
-    b603Require(str_contains($html,$studentId) && str_contains($html,$secondId)
-        && !str_contains($html,$withdrawn->id()->toRfc4122()) && !str_contains($html,$future->id()->toRfc4122())
-        && !str_contains($html,$foreignStudent->id()->toRfc4122()) && !str_contains($html,'B603 Closed period'), 'COLLECTIVE_CONTEXT');
+    b603Require(str_contains($html, $studentId) && str_contains($html, $secondId)
+        && !str_contains($html, $withdrawn->id()->toRfc4122()) && !str_contains($html, $future->id()->toRfc4122())
+        && !str_contains($html, $foreignStudent->id()->toRfc4122()) && !str_contains($html, 'B603 Closed period'), 'COLLECTIVE_CONTEXT');
     $gates['COLLECTIVE_CONTEXT'] = true;
-    $batch = $collective + ['action'=>'save','students'=>[$studentId,$secondId],'period'=>$periodId,'category'=>'ACADEMIC','title'=>'B603 Collective','goal'=>'Improve evidence','content'=>'Synthetic common description'];
-    $browser->request('POST','/gid/collective',array_replace($batch,['_token'=>'invalid']));
-    b603Status($browser,403,'COLLECTIVE_CSRF');
+    $batch = $collective + ['action' => 'save','students' => [$studentId,$secondId],'period' => $periodId,'category' => 'ACADEMIC','title' => 'B603 Collective','goal' => 'Improve evidence','content' => 'Synthetic common description'];
+    $browser->request('POST', '/gid/collective', array_replace($batch, ['_token' => 'invalid']));
+    b603Status($browser, 403, 'COLLECTIVE_CSRF');
     foreach ([$otherAssignment,$foreignAssignment] as $denied) {
-        $browser->request('POST','/gid/collective',array_replace($batch,['assignment'=>$denied->id()->toRfc4122()]));
-        b603Status($browser,404,'COLLECTIVE_ASSIGNMENT_SCOPE');
+        $browser->request('POST', '/gid/collective', array_replace($batch, ['assignment' => $denied->id()->toRfc4122()]));
+        b603Status($browser, 404, 'COLLECTIVE_ASSIGNMENT_SCOPE');
     }
     foreach ([[$studentId,$foreignStudent->id()->toRfc4122()],[$studentId,$withdrawn->id()->toRfc4122()],[$studentId,$studentId],[]] as $selection) {
-        $browser->request('POST','/gid/collective',array_replace($batch,['students'=>$selection]));
-        b603Status($browser,404,'INVALID_BATCH_SELECTION');
+        $browser->request('POST', '/gid/collective', array_replace($batch, ['students' => $selection]));
+        b603Status($browser, 404, 'INVALID_BATCH_SELECTION');
     }
-    $browser->request('POST','/gid/collective',array_replace($batch,['period'=>$closed->id()->toRfc4122()]));
-    b603Status($browser,404,'COLLECTIVE_CLOSED_PERIOD');
-    $browser->request('POST','/gid/collective',array_replace($batch,['title'=>'']));
-    b603Status($browser,422,'COLLECTIVE_REQUIRED_TITLE');
-    $verify = new Kernel('test',false);
-    $db = b603Manager($verify);
-    $persistedTeacher = $db->find(User::class,$teacherId);
-    if (!$persistedTeacher instanceof User) { throw new RuntimeException('TEACHER_MISSING'); }
-    b603Require($db->getRepository(GidPedagogicalEntry::class)->count(['author'=>$persistedTeacher])===4,'INVALID_BATCH_PARTIAL_WRITE');
-    $verify->shutdown();
-    $gates['INVALID_BATCH_ATOMIC'] = true;
-    $browser->request('POST','/gid/collective',$batch);
-    b603Status($browser,303,'COLLECTIVE_SAVED');
+    $browser->request('POST', '/gid/collective', array_replace($batch, ['period' => $closed->id()->toRfc4122()]));
+    b603Status($browser, 404, 'COLLECTIVE_CLOSED_PERIOD');
+    $browser->request('POST', '/gid/collective', array_replace($batch, ['title' => '']));
+    b603Status($browser, 422, 'COLLECTIVE_REQUIRED_TITLE');
     $verify = new Kernel('test', false);
     $db = b603Manager($verify);
-    $persistedTeacher = $db->find(User::class,$teacherId);
-    if (!$persistedTeacher instanceof User) { throw new RuntimeException('TEACHER_MISSING'); }
-    $rows = $db->getRepository(GidPedagogicalEntry::class)->findBy(['author'=>$persistedTeacher]);
-    b603Require(count($rows)===6,'BATCH_COUNT');
+    $persistedTeacher = $db->find(User::class, $teacherId);
+    if (!$persistedTeacher instanceof User) {
+        throw new RuntimeException('TEACHER_MISSING');
+    }
+    b603Require($db->getRepository(GidPedagogicalEntry::class)->count(['author' => $persistedTeacher]) === 4, 'INVALID_BATCH_PARTIAL_WRITE');
+    $verify->shutdown();
+    $gates['INVALID_BATCH_ATOMIC'] = true;
+    $browser->request('POST', '/gid/collective', $batch);
+    b603Status($browser, 303, 'COLLECTIVE_SAVED');
+    $verify = new Kernel('test', false);
+    $db = b603Manager($verify);
+    $persistedTeacher = $db->find(User::class, $teacherId);
+    if (!$persistedTeacher instanceof User) {
+        throw new RuntimeException('TEACHER_MISSING');
+    }
+    $rows = $db->getRepository(GidPedagogicalEntry::class)->findBy(['author' => $persistedTeacher]);
+    b603Require(count($rows) === 6, 'BATCH_COUNT');
     $selected = [];
     foreach ($rows as $row) {
-        if (str_contains($row->content(),'B603 Collective')) {
-            b603Require($row->kind()==='ASSESSMENT' && $row->parent()===null
-                && $row->assignment()->id()->toRfc4122()===$assignmentId
-                && $row->period()->id()->toRfc4122()===$periodId, 'BATCH_CONTEXT');
+        if (str_contains($row->content(), 'B603 Collective')) {
+            b603Require($row->kind() === 'ASSESSMENT' && $row->parent() === null
+                && $row->assignment()->id()->toRfc4122() === $assignmentId
+                && $row->period()->id()->toRfc4122() === $periodId, 'BATCH_CONTEXT');
             $selected[] = $row->enrollment()->student()->id()->toRfc4122();
         }
     }
     sort($selected);
-    $expected = [$studentId,$secondId]; sort($expected);
-    b603Require($selected===$expected,'BATCH_EXACT_RECIPIENTS');
+    $expected = [$studentId,$secondId];
+    sort($expected);
+    b603Require($selected === $expected, 'BATCH_EXACT_RECIPIENTS');
     $verify->shutdown();
     foreach ([$studentId,$secondId] as $sid) {
-        $browser->request('POST','/gid/pedagogical',array_replace($view,['student'=>$sid]));
-        b603Status($browser,200,'BATCH_HISTORY_REOPEN');
-        b603Require(str_contains(b603Html($browser),'B603 Collective'),'BATCH_HISTORY_VISIBLE');
+        $browser->request('POST', '/gid/pedagogical', array_replace($view, ['student' => $sid]));
+        b603Status($browser, 200, 'BATCH_HISTORY_REOPEN');
+        b603Require(str_contains(b603Html($browser), 'B603 Collective'), 'BATCH_HISTORY_VISIBLE');
     }
     $gates['COLLECTIVE_PERSISTED'] = true;
-    $verify = new Kernel('test',false);
+    $verify = new Kernel('test', false);
     $db = b603Manager($verify);
-    $persistedAssignment = $db->find(TeachingAssignment::class,Uuid::fromString($assignmentId));
-    if (!$persistedAssignment instanceof TeachingAssignment) { throw new RuntimeException('ASSIGNMENT_MISSING'); }
+    $persistedAssignment = $db->find(TeachingAssignment::class, Uuid::fromString($assignmentId));
+    if (!$persistedAssignment instanceof TeachingAssignment) {
+        throw new RuntimeException('ASSIGNMENT_MISSING');
+    }
     $persistedAssignment->deactivate();
     $db->flush();
     $verify->shutdown();
-    $browser->request('POST','/gid/pedagogical',$view);
-    b603Status($browser,404,'REVOKED_INDIVIDUAL_READ');
-    $browser->request('POST','/gid/pedagogical',$base);
-    b603Status($browser,404,'REVOKED_INDIVIDUAL_WRITE');
-    $browser->request('POST','/gid/collective',$batch);
+    $browser->request('POST', '/gid/pedagogical', $view);
+    b603Status($browser, 404, 'REVOKED_INDIVIDUAL_READ');
+    $browser->request('POST', '/gid/pedagogical', $base);
+    b603Status($browser, 404, 'REVOKED_INDIVIDUAL_WRITE');
+    $browser->request('POST', '/gid/collective', $batch);
     b603Status($browser,404,'REVOKED_COLLECTIVE_WRITE');
-    $browser->request('GET', $historyUrl, ['group_id'=>$groupId,'student_id'=>$studentId]);
+    $browser->request('GET', $historyUrl, ['group_id' => $groupId,'student_id' => $studentId]);
     b603Status($browser, 404, 'R6_HISTORY_REVOKED_ASSIGNMENT');
     $gates['R6_HISTORY_REVOCATION'] = true;
     $gates['REVOKED_ASSIGNMENT_BLOCKED'] = true;
     $gates['SYNTHETIC_DATA_ONLY'] = true;
     $gates['EPHEMERAL_DATABASE_CONFIRMED'] = true;
-    echo json_encode($gates,JSON_THROW_ON_ERROR).PHP_EOL;
+    echo json_encode($gates,JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
-    fwrite(STDERR,'B603_PROBE_ERROR='.$error->getMessage().PHP_EOL);
+    fwrite(STDERR,'B603_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
     exit(2);
 } finally {
     $kernel->shutdown();

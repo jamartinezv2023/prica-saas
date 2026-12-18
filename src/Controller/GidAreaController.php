@@ -92,8 +92,13 @@ final class GidAreaController extends AbstractController
                         }
                         $content = $previous->content();
                         $plan = new GidLessonPlan(
-                            $actor->tenant(), $assignment, $actor,
-                            $content['title'], $content['outcomes'], $content['methodology'], $content['criteria']
+                            $actor->tenant(),
+                            $assignment,
+                            $actor,
+                            $content['title'],
+                            $content['outcomes'],
+                            $content['methodology'],
+                            $content['criteria']
                         );
                         $plan->attachAreaRevision($previous, $actor);
                         $em->persist($plan);

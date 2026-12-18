@@ -21,6 +21,5 @@ final readonly class RegisterTrackingRecord
         public ?string $academicGroupId = null,
         public ?string $subjectId = null,
         public ?string $evidenceId = null,
-    ) {
-    }
+    ) {}
 }

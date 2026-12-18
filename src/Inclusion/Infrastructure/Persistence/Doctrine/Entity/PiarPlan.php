@@ -1,12 +1,16 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Inclusion\Infrastructure\Persistence\Doctrine\Entity;
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
+
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicYear;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
+
 #[ORM\Entity]
 #[ORM\Table(name: 'inclusion_piar_plans')]
 #[ORM\UniqueConstraint(name: 'uq_piar_student_year', columns: ['tenant_id','student_id','academic_year_id'])]
@@ -42,10 +46,19 @@ final class PiarPlan
         $this->createdBy = $createdBy;
         $this->createdAt = new \DateTimeImmutable();
     }
-    public function id(): Uuid { return $this->id; }
-    public function version(): int { return $this->version; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function version(): int
+    {
+        return $this->version;
+    }
     /** @return array<string, string> */
-    public function sections(): array { return $this->sections; }
+    public function sections(): array
+    {
+        return $this->sections;
+    }
     // Plain text only until the rich-content sanitization contract is integrated.
     public function setSection(string $key, string $value): void
     {

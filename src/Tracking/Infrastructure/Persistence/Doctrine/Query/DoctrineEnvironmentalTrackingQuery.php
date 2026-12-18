@@ -18,8 +18,7 @@ final readonly class DoctrineEnvironmentalTrackingQuery implements
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-    ) {
-    }
+    ) {}
 
     public function search(
         EnvironmentalTrackingCriteria $criteria
@@ -109,7 +108,7 @@ final readonly class DoctrineEnvironmentalTrackingQuery implements
             $groupParam = 'scope_group_' . $index++;
             $queryBuilder->setParameter($groupParam, Uuid::fromString($group), 'uuid');
             $parts = ['tracking.academicGroupId = :' . $groupParam];
-            foreach (['subjects'=>'subjectId', 'students'=>'studentId'] as $key => $field) {
+            foreach (['subjects' => 'subjectId', 'students' => 'studentId'] as $key => $field) {
                 $names = [];
                 foreach ($context[$key] as $id) {
                     $name = 'scope_value_' . $index++;

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+
 namespace App\Tracking\Infrastructure\Persistence\Doctrine;
 
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
@@ -12,7 +13,9 @@ final class TrackingSchemaListener
     public function postGenerateSchema(GenerateSchemaEventArgs $event): void
     {
         $schema = $event->getSchema();
-        if (!$schema->hasTable('tracking_records')) { return; }
+        if (!$schema->hasTable('tracking_records')) {
+            return;
+        }
         $table = $schema->getTable('tracking_records');
         foreach ([
             'tenant' => ['tenant_id', 'tenants', false],
@@ -22,7 +25,7 @@ final class TrackingSchemaListener
             'subject' => ['subject_id', 'subjects', true],
             'evidence' => ['evidence_id', 'evidences', true],
         ] as $name => [$column, $target, $nullable]) {
-            $fk = 'fk_tracking_'.$name;
+            $fk = 'fk_tracking_' . $name;
             if ($name !== 'tenant' && !$table->hasIndex($fk)) {
                 $table->addIndex([$column], $fk);
             }

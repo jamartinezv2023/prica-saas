@@ -112,7 +112,8 @@ final class MigrationsFromZeroTest extends TestCase
             self::assertStringContainsString('The mapping files are correct', $mapping->combinedOutput());
 
             $guard = $context->executor()->run(
-                ['bash', 'bin/check-schema-sync'], $context->symfonyEnvironment()->variables()
+                ['bash', 'bin/check-schema-sync'],
+                $context->symfonyEnvironment()->variables()
             );
             self::assertTrue($guard->succeeded(), $guard->combinedOutput());
             self::assertTrue(

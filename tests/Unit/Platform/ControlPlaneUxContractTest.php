@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Tests\Unit\Platform;
@@ -10,9 +11,9 @@ final class ControlPlaneUxContractTest extends TestCase
     public function testPlatformTemplatesDeclareSeparatedSaasContext(): void
     {
         $root = dirname(__DIR__, 3);
-        $base = file_get_contents($root.'/templates/platform/base.html.twig');
-        $index = file_get_contents($root.'/templates/platform/index.html.twig');
-        $show = file_get_contents($root.'/templates/platform/show.html.twig');
+        $base = file_get_contents($root . '/templates/platform/base.html.twig');
+        $index = file_get_contents($root . '/templates/platform/index.html.twig');
+        $show = file_get_contents($root . '/templates/platform/show.html.twig');
 
         self::assertIsString($base);
         self::assertIsString($index);
@@ -28,8 +29,8 @@ final class ControlPlaneUxContractTest extends TestCase
     public function testWriteFormsRemainCsrfProtected(): void
     {
         $root = dirname(__DIR__, 3);
-        $new = file_get_contents($root.'/templates/platform/new.html.twig');
-        $show = file_get_contents($root.'/templates/platform/show.html.twig');
+        $new = file_get_contents($root . '/templates/platform/new.html.twig');
+        $show = file_get_contents($root . '/templates/platform/show.html.twig');
 
         self::assertStringContainsString("csrf_token('platform_tenant_new')", (string) $new);
         self::assertStringContainsString("csrf_token('profile_' ~ tid)", (string) $show);

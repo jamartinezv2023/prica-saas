@@ -83,20 +83,44 @@ final class AcademicGroup
         $this->name = self::normalizeName($name);
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function tenant(): Tenant { return $this->tenant; }
-    public function academicYear(): AcademicYear { return $this->academicYear; }
-    public function academicGrade(): AcademicGrade { return $this->academicGrade; }
-    public function schoolShift(): SchoolShift { return $this->schoolShift; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+    public function academicYear(): AcademicYear
+    {
+        return $this->academicYear;
+    }
+    public function academicGrade(): AcademicGrade
+    {
+        return $this->academicGrade;
+    }
+    public function schoolShift(): SchoolShift
+    {
+        return $this->schoolShift;
+    }
 
     public function campus(): Campus
     {
         return $this->schoolShift->campus();
     }
 
-    public function code(): string { return $this->code; }
-    public function name(): string { return $this->name; }
-    public function isActive(): bool { return $this->active; }
+    public function code(): string
+    {
+        return $this->code;
+    }
+    public function name(): string
+    {
+        return $this->name;
+    }
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
 
     public function rename(string $name): void
     {
@@ -126,8 +150,14 @@ final class AcademicGroup
         $this->schoolShift = $schoolShift;
     }
 
-    public function activate(): void { $this->active = true; }
-    public function deactivate(): void { $this->active = false; }
+    public function activate(): void
+    {
+        $this->active = true;
+    }
+    public function deactivate(): void
+    {
+        $this->active = false;
+    }
 
     private static function assertSameTenant(
         Tenant $tenant,

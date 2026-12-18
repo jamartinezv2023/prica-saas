@@ -29,7 +29,9 @@ final class TeachingAssignmentController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $criteria = ['tenant' => $user->tenant()];
-        if (!$admin) { $criteria['teacher'] = $user; }
+        if (!$admin) {
+            $criteria['teacher'] = $user;
+        }
 
         return $this->render('teaching_assignment/index.html.twig', [
             'admin' => $admin,
@@ -257,7 +259,9 @@ final class TeachingAssignmentController extends AbstractController
     {
         $value = trim((string) $value);
 
-        if ($value === '') { return null; }
+        if ($value === '') {
+            return null;
+        }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
         if ($date === false || $date->format('Y-m-d') !== $value) {
             throw new \InvalidArgumentException('Fecha inválida. Use AAAA-MM-DD.');

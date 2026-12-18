@@ -16,8 +16,7 @@ final readonly class DoctrineTrackingRecordRepository implements TrackingRecordR
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TrackingRecordMapper $mapper,
-    ) {
-    }
+    ) {}
 
     public function save(
         DomainTrackingRecord $record

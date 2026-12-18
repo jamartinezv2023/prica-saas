@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicGroup;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Gid\Application\Service\AcademicCircuit;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use App\Tracking\Application\Query\PedagogicalHistory;
@@ -136,8 +136,8 @@ final class PedagogicalHistoryController extends AbstractController
         if ($selectedStudent instanceof Student) {
             $db = $entityManager->getConnection();
             foreach ($allowedAssignments[$groupId] ?? [] as $assignment) {
-                $context = ['tenant'=>$tenant->id()->toRfc4122(), 'author'=>$user->id()->toRfc4122(),
-                    'assignment'=>$assignment->id()->toRfc4122()];
+                $context = ['tenant' => $tenant->id()->toRfc4122(), 'author' => $user->id()->toRfc4122(),
+                    'assignment' => $assignment->id()->toRfc4122()];
                 foreach (AcademicCircuit::records($db, $context) as $row) {
                     if (!in_array($row['scope'], ['individual','selected'], true)) {
                         continue; // A group-only action must not become an individual history item.
@@ -146,23 +146,23 @@ final class PedagogicalHistoryController extends AbstractController
                     foreach ($enrollments as $enrollment) {
                         if ($enrollment->student()->id()->equals($selectedStudent->id())
                             && in_array($enrollment->id()->toRfc4122(), $enrollmentIds, true)) {
-                            $academicRecords[] = $row + ['assignment'=>$context['assignment']];
+                            $academicRecords[] = $row + ['assignment' => $context['assignment']];
                             break;
                         }
                     }
                 }
             }
-            usort($academicRecords, static fn(array $a,array $b): int => strcmp($b['created_at'],$a['created_at']) ?: strcmp($b['id'],$a['id']));
+            usort($academicRecords, static fn(array $a, array $b): int => strcmp($b['created_at'], $a['created_at']) ?: strcmp($b['id'], $a['id']));
         }
 
         $response = $this->render('pedagogical_history/index.html.twig', [
             'groups' => array_map(static fn(AcademicGroup $g): array => [
-                'id' => $g->id()->toRfc4122(), 'name' => $g->name(), 'code' => $g->code()
+                'id' => $g->id()->toRfc4122(), 'name' => $g->name(), 'code' => $g->code(),
             ], $groups),
             'students' => array_map(static fn(Student $s): array => [
                 'id' => $s->id()->toRfc4122(),
                 'name' => $s->fullName(),
-                'code' => $s->institutionalCode()
+                'code' => $s->institutionalCode(),
             ], $students),
             'selectedGroupId' => $selectedGroup?->id()->toRfc4122(),
             'selectedStudentId' => $selectedStudent?->id()->toRfc4122(),

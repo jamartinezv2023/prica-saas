@@ -10,16 +10,14 @@ use App\Tracking\Domain\ValueObject\TrackingRecordStatus;
 
 final readonly class PedagogicalHistory
 {
-    public function __construct(private StudentTrackingHistory $studentTrackingHistory)
-    {
-    }
+    public function __construct(private StudentTrackingHistory $studentTrackingHistory) {}
 
     /** @return list<TrackingRecord> */
     public function __invoke(string $tenantId, string $studentId): array
     {
         return array_values(array_filter(
             ($this->studentTrackingHistory)($tenantId, $studentId),
-            static fn (TrackingRecord $record): bool =>
+            static fn(TrackingRecord $record): bool =>
                 TrackingCategory::PEDAGOGICAL_HISTORY === $record->category()
         ));
     }
@@ -47,7 +45,7 @@ final readonly class PedagogicalHistory
                 };
             }
         ));
-        usort($records, static fn (TrackingRecord $a, TrackingRecord $b): int =>
+        usort($records, static fn(TrackingRecord $a, TrackingRecord $b): int =>
             ($b->occurredAt() <=> $a->occurredAt()) ?: strcmp($b->id(), $a->id()));
         return $records;
     }

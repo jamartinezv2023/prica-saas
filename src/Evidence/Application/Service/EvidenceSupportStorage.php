@@ -19,8 +19,7 @@ final class EvidenceSupportStorage
         private readonly int $maxAggregateBytes,
         private readonly array $allowedMimeExtensions,
         private readonly array $previewableMimeTypes
-    ) {
-    }
+    ) {}
 
     /**
      * @param array<array-key, mixed> $files
@@ -170,7 +169,7 @@ final class EvidenceSupportStorage
 
         if (
             !is_dir($absoluteDirectory)
-            && !mkdir($absoluteDirectory, 0770, true)
+            && !mkdir($absoluteDirectory, 0o770, true)
             && !is_dir($absoluteDirectory)
         ) {
             throw new \RuntimeException(
@@ -186,7 +185,7 @@ final class EvidenceSupportStorage
             );
         }
 
-        @chmod($destination, 0660);
+        @chmod($destination, 0o660);
 
         $storedChecksum = hash_file('sha256', $destination);
 

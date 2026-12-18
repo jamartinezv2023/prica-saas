@@ -18,6 +18,5 @@ final readonly class EnvironmentalTrackingResult
         public ?string $academicGroupId,
         public ?string $subjectId,
         public ?string $evidenceId,
-    ) {
-    }
+    ) {}
 }

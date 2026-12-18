@@ -30,7 +30,7 @@ final class TeacherFunctionalHttpTest extends DatabaseIntegrationTestCase
             'PLAN_ISOLATION', 'REVOKED_ASSIGNMENT_BLOCKED', 'HISTORY_PRESERVED',
             'EPHEMERAL_DATABASE_CONFIRMED', 'SYNTHETIC_DATA_ONLY',
         ] as $gate) {
-            self::assertTrue($payload[$gate] ?? false, 'B6 gate failed: '.$gate);
+            self::assertTrue($payload[$gate] ?? false, 'B6 gate failed: ' . $gate);
         }
     }
 }

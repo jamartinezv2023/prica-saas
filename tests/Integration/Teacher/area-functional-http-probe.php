@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Academic\Domain\ValueObject\EducationStage;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\{AcademicGrade, AcademicGroup, AcademicPeriod, AcademicYear, Enrollment, SchoolShift, Student, Subject, SubjectArea, TeachingAssignment};
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\{GidAreaRevision, GidLessonPlan, GidLessonPlanRevision};
-use App\Identity\Infrastructure\Persistence\Doctrine\Entity\{User, Role, UserRole};
+use App\Identity\Infrastructure\Persistence\Doctrine\Entity\{Role, User, UserRole};
 use App\Kernel;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\{Campus, Institution, Tenant};
 use App\Tests\Support\Database\{EffectiveDatabaseGuard, IsolatedDatabaseLease};
@@ -13,7 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Uid\Uuid;
 
-require dirname(__DIR__, 3).'/vendor/autoload.php';
+require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 function b602Require(bool $ok, string $message): void
 {
@@ -40,7 +40,7 @@ function b602Manager(Kernel $kernel): EntityManagerInterface
 function b602Status(KernelBrowser $browser, int $expected, string $gate): void
 {
     $actual = $browser->getResponse()->getStatusCode();
-    b602Require($actual === $expected, $gate.'|HTTP='.$actual);
+    b602Require($actual === $expected, $gate . '|HTTP=' . $actual);
 }
 
 function b602Html(KernelBrowser $browser): string
@@ -77,23 +77,27 @@ function b602Login(string $email, string $password): KernelBrowser
 /** @return array{Tenant, AcademicGroup, Subject, User, Student} */
 function b602Fixture(EntityManagerInterface $em, string $suffix, string $password): array
 {
-    $tenant = new Tenant('b602-synthetic-'.$suffix, 'B6 Tenant '.$suffix, 'PRO');
+    $tenant = new Tenant('b602-synthetic-' . $suffix, 'B6 Tenant ' . $suffix, 'PRO');
     $tenant->activate();
-    $institution = new Institution($tenant, 'B6 Institution '.$suffix);
-    $campus = new Campus($tenant, $institution, 'B6 Campus '.$suffix);
+    $institution = new Institution($tenant, 'B6 Institution ' . $suffix);
+    $campus = new Campus($tenant, $institution, 'B6 Campus ' . $suffix);
     $today = new DateTimeImmutable('today');
-    $year = new AcademicYear($tenant, (int) $today->format('Y'),
-        $today->setDate((int) $today->format('Y'), 1, 1), $today->setDate((int) $today->format('Y'), 12, 31));
+    $year = new AcademicYear(
+        $tenant,
+        (int) $today->format('Y'),
+        $today->setDate((int) $today->format('Y'), 1, 1),
+        $today->setDate((int) $today->format('Y'), 12, 31)
+    );
     $year->activate();
     $grade = new AcademicGrade($tenant, '10', 'Decimo B6', EducationStage::MEDIA, 10);
-    $shift = new SchoolShift($tenant, $campus, 'AM', 'B6 Jornada '.$suffix);
-    $group = new AcademicGroup($tenant, $year, $grade, $shift, 'B6-'.$suffix, 'B6 Group '.$suffix);
+    $shift = new SchoolShift($tenant, $campus, 'AM', 'B6 Jornada ' . $suffix);
+    $group = new AcademicGroup($tenant, $year, $grade, $shift, 'B6-' . $suffix, 'B6 Group ' . $suffix);
     $area = new SubjectArea($tenant, 'SCI', 'B6 Ciencias');
-    $subject = new Subject($tenant, $area, 'PHY', 'B6 Fisica '.$suffix);
-    $user = new User($tenant, 'b602-'.$suffix.'@example.test', password_hash($password, PASSWORD_BCRYPT));
+    $subject = new Subject($tenant, $area, 'PHY', 'B6 Fisica ' . $suffix);
+    $user = new User($tenant, 'b602-' . $suffix . '@example.test', password_hash($password, PASSWORD_BCRYPT));
     $user->activate();
     $user->confirmPasswordChange();
-    $student = new Student($tenant, 'B6-'.$suffix, 'Student'.$suffix, 'Synthetic', 'TI', $suffix === 'A' ? '9910000001' : '9910000002', 'student-'.$suffix.'@example.test');
+    $student = new Student($tenant, 'B6-' . $suffix, 'Student' . $suffix, 'Synthetic', 'TI', $suffix === 'A' ? '9910000001' : '9910000002', 'student-' . $suffix . '@example.test');
     $enrollment = new Enrollment($tenant, $student, $group, $today);
     foreach ([$tenant, $institution, $campus, $year, $grade, $shift, $group, $area, $subject, $user, $student, $enrollment] as $entity) {
         $em->persist($entity);
@@ -140,7 +144,7 @@ try {
     $period->activate();
     $closedPeriod = new AcademicPeriod($tenantA, $groupA->academicYear(), 2, 'B602 Closed period', $today->modify('-10 days'), $today->modify('-4 days'));
     $closedPeriod->close();
-    $differentYear = new AcademicYear($tenantA, (int)$today->format('Y') + 1);
+    $differentYear = new AcademicYear($tenantA, (int) $today->format('Y') + 1);
     $differentYearPeriod = new AcademicPeriod($tenantA, $differentYear, 1, 'B602 Different year', $today, $today->modify('+7 days'));
     $differentYearPeriod->activate();
     $foreignPeriod = new AcademicPeriod($tenantB, $groupB->academicYear(), 1, 'B602 Foreign period', $today->modify('-3 days'), $today->modify('+3 days'));
@@ -212,7 +216,9 @@ try {
     $verify = new Kernel('test', false);
     $db = b602Manager($verify);
     $persistedUser = $db->find(User::class, $teacherId);
-    if (!$persistedUser instanceof User) { throw new RuntimeException('TEACHER_NOT_PERSISTED'); }
+    if (!$persistedUser instanceof User) {
+        throw new RuntimeException('TEACHER_NOT_PERSISTED');
+    }
     $revisions = $db->getRepository(GidAreaRevision::class)->findBy(['author' => $persistedUser]);
     b602Require(count($revisions) === 1, 'FIRST_REVISION_COUNT');
     $first = $revisions[0];
@@ -255,7 +261,9 @@ try {
     $verify = new Kernel('test', false);
     $db = b602Manager($verify);
     $draft = $db->find(GidLessonPlan::class, Uuid::fromString(basename($url)));
-    if (!$draft instanceof GidLessonPlan) { throw new RuntimeException('DRAFT_NOT_PERSISTED'); }
+    if (!$draft instanceof GidLessonPlan) {
+        throw new RuntimeException('DRAFT_NOT_PERSISTED');
+    }
     $origin = $draft->areaRevision();
     $expected = areaContent('B602 Energy second');
     b602Require($draft->status() === GidLessonPlan::STATUS_DRAFT && $draft->assignment()->id()->equals($sameContext->id())
@@ -265,7 +273,9 @@ try {
     b602Require($db->getRepository(GidLessonPlanRevision::class)->count(['plan' => $draft]) === 1, 'DRAFT_REVISION_MISSING');
     $gates['DRAFT_PERSISTED_WITH_ORIGIN'] = true;
     $persistedAssignment = $db->find(TeachingAssignment::class, Uuid::fromString($assignmentId));
-    if (!$persistedAssignment instanceof TeachingAssignment) { throw new RuntimeException('ASSIGNMENT_NOT_PERSISTED'); }
+    if (!$persistedAssignment instanceof TeachingAssignment) {
+        throw new RuntimeException('ASSIGNMENT_NOT_PERSISTED');
+    }
     $persistedAssignment->deactivate();
     $db->flush();
     $verify->shutdown();
@@ -273,8 +283,8 @@ try {
     $browser->request('GET', '/gid/area');
     b602Status($browser, 200, 'REVOKED_HISTORY');
     b602Require(str_contains(b602Html($browser), 'B602 Energy second')
-        && $browser->getCrawler()->filter('form#area-edit-'.$secondId)->count() === 0
-        && $browser->getCrawler()->filter('form#area-reuse-'.$secondId)->count() === 0, 'REVOKED_HISTORY_OR_FORM');
+        && $browser->getCrawler()->filter('form#area-edit-' . $secondId)->count() === 0
+        && $browser->getCrawler()->filter('form#area-reuse-' . $secondId)->count() === 0, 'REVOKED_HISTORY_OR_FORM');
     $browser->request('POST', '/gid/area', array_replace($base, ['revision' => $secondId]));
     b602Status($browser, 404, 'REVOKED_EDIT');
     $browser->request('POST', '/gid/area', ['_token' => $token, 'action' => 'reuse', 'revision' => $secondId, 'assignment' => $sameContext->id()->toRfc4122()]);
@@ -286,9 +296,9 @@ try {
     $gates['CROSS_TENANT_DRAFT_BLOCKED'] = true;
     $gates['EPHEMERAL_DATABASE_CONFIRMED'] = true;
     $gates['SYNTHETIC_DATA_ONLY'] = true;
-    echo json_encode($gates, JSON_THROW_ON_ERROR).PHP_EOL;
+    echo json_encode($gates, JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
-    fwrite(STDERR, 'B602_PROBE_ERROR='.$error->getMessage().PHP_EOL);
+    fwrite(STDERR, 'B602_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
     exit(2);
 } finally {
     $kernel->shutdown();

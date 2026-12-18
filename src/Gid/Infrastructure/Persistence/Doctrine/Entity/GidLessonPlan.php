@@ -88,23 +88,65 @@ final class GidLessonPlan
     #[ORM\ManyToOne(targetEntity: GidAreaRevision::class)]
     #[ORM\JoinColumn(name: 'area_revision_id', nullable: true)]
     private ?GidAreaRevision $areaRevision = null;
-    public function areaRevision(): ?GidAreaRevision { return $this->areaRevision; }
-    public function attachAreaRevision(GidAreaRevision $revision, User $actor): void {
-        if ($this->areaRevision !== null || $this->status !== self::STATUS_DRAFT || !$revision->compatible($this->assignment,$actor)) throw new \DomainException('Revisión curricular incompatible');
+    public function areaRevision(): ?GidAreaRevision
+    {
+        return $this->areaRevision;
+    }
+    public function attachAreaRevision(GidAreaRevision $revision, User $actor): void
+    {
+        if ($this->areaRevision !== null || $this->status !== self::STATUS_DRAFT || !$revision->compatible($this->assignment, $actor)) {
+            throw new \DomainException('Revisión curricular incompatible');
+        }
         $this->areaRevision = $revision;
     }
-    public function id(): Uuid { return $this->id; }
-    public function tenant(): Tenant { return $this->tenant; }
-    public function assignment(): TeachingAssignment { return $this->assignment; }
-    public function createdBy(): User { return $this->createdBy; }
-    public function title(): string { return $this->title; }
-    public function objectives(): string { return $this->objectives; }
-    public function activities(): string { return $this->activities; }
-    public function assessment(): ?string { return $this->assessment; }
-    public function status(): string { return $this->status; }
-    public function version(): int { return $this->version; }
-    public function createdAt(): \DateTimeImmutable { return $this->createdAt; }
-    public function updatedAt(): \DateTimeImmutable { return $this->updatedAt; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+    public function assignment(): TeachingAssignment
+    {
+        return $this->assignment;
+    }
+    public function createdBy(): User
+    {
+        return $this->createdBy;
+    }
+    public function title(): string
+    {
+        return $this->title;
+    }
+    public function objectives(): string
+    {
+        return $this->objectives;
+    }
+    public function activities(): string
+    {
+        return $this->activities;
+    }
+    public function assessment(): ?string
+    {
+        return $this->assessment;
+    }
+    public function status(): string
+    {
+        return $this->status;
+    }
+    public function version(): int
+    {
+        return $this->version;
+    }
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+    public function updatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
 
     public function revise(string $title, string $objectives, string $activities, ?string $assessment = null, bool $increment = true): void
     {
@@ -136,7 +178,9 @@ final class GidLessonPlan
 
     public function archive(): void
     {
-        if ($this->status === self::STATUS_ARCHIVED) { throw new \DomainException('GID_ALREADY_ARCHIVED'); }
+        if ($this->status === self::STATUS_ARCHIVED) {
+            throw new \DomainException('GID_ALREADY_ARCHIVED');
+        }
         $this->preArchiveStatus = $this->status;
         $this->status = self::STATUS_ARCHIVED;
         ++$this->version;
@@ -145,7 +189,9 @@ final class GidLessonPlan
 
     public function restore(): void
     {
-        if ($this->status !== self::STATUS_ARCHIVED) { throw new \DomainException('GID_NOT_ARCHIVED'); }
+        if ($this->status !== self::STATUS_ARCHIVED) {
+            throw new \DomainException('GID_NOT_ARCHIVED');
+        }
         if (!in_array($this->preArchiveStatus, [self::STATUS_DRAFT, self::STATUS_SUBMITTED], true)) {
             throw new \DomainException('GID_ARCHIVE_ORIGIN_INVALID');
         }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Integration\EducationRegistry;
 
 use App\EducationRegistry\Infrastructure\Import\IcfesAggregatedXlsxReader;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 

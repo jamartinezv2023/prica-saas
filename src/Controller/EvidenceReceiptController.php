@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Evidence\Application\Receipt\EvidenceReceipt;
 use App\Evidence\Application\Receipt\EvidenceReceiptBuilder;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceFile;
@@ -122,7 +121,9 @@ final class EvidenceReceiptController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        if ($evidence->visibility() === Evidence::VISIBILITY_PRIVATE && !$evidence->author()->id()->equals($user->id())) { throw $this->createNotFoundException(); }
+        if ($evidence->visibility() === Evidence::VISIBILITY_PRIVATE && !$evidence->author()->id()->equals($user->id())) {
+            throw $this->createNotFoundException();
+        }
         /** @var list<EvidenceFile> $files */
         $files = $entityManager
             ->getRepository(EvidenceFile::class)

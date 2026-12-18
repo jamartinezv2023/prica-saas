@@ -24,7 +24,7 @@ final class PersonDocumentTypeTest extends TestCase
                 'PPT',
             ],
             array_map(
-                static fn (PersonDocumentType $type): string => $type->value,
+                static fn(PersonDocumentType $type): string => $type->value,
                 PersonDocumentType::cases()
             )
         );

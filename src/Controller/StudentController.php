@@ -25,8 +25,7 @@ final class StudentController extends AbstractController
     public function __construct(
         private readonly PedagogicalHistory $pedagogicalHistory,
         private readonly StudentTrackingHistory $studentTrackingHistory,
-    ) {
-    }
+    ) {}
 
     #[Route('', name: 'app_students', methods: ['GET'])]
     public function index(Request $request, EntityManagerInterface $em): Response

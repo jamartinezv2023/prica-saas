@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Architecture;
 
-use App\Tracking\Domain\ValueObject\TrackingCategory;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Campus;
+use App\Tracking\Domain\ValueObject\TrackingCategory;
 use PHPUnit\Framework\TestCase;
 
 final class B2ArchitectureContractTest extends TestCase

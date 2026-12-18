@@ -1,16 +1,17 @@
 <?php
 
 declare(strict_types=1);
+
 namespace App\Controller;
 
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class GidWorkspaceController extends AbstractController
@@ -46,12 +47,21 @@ final class GidWorkspaceController extends AbstractController
             ->orderBy('g.code', 'ASC')->addOrderBy('s.name', 'ASC')->getQuery()->getResult();
         $selected = $request->request->getString('assignment');
         $search = trim($request->request->getString('q'));
-        if ($request->isMethod('POST') && !$this->isCsrfTokenValid('gid_filter', $request->request->getString('_token'))) { throw $this->createAccessDeniedException(); }
-        if (mb_strlen($search) > 120) { throw $this->createNotFoundException(); }
-        $groups = []; $students = []; $rows = []; $options = [];
+        if ($request->isMethod('POST') && !$this->isCsrfTokenValid('gid_filter', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        if (mb_strlen($search) > 120) {
+            throw $this->createNotFoundException();
+        }
+        $groups = [];
+        $students = [];
+        $rows = [];
+        $options = [];
         foreach ($assignments as $assignment) {
             $group = $assignment->academicGroup();
-            if (!$policy->allows($user, $group, $assignment, $today)) { continue; }
+            if (!$policy->allows($user, $group, $assignment, $today)) {
+                continue;
+            }
             $key = $group->id()->toRfc4122();
             if (!isset($groups[$key])) {
                 /** @var list<Enrollment> $enrollments */
@@ -70,15 +80,21 @@ final class GidWorkspaceController extends AbstractController
                 }
             }
             $id = $assignment->id()->toRfc4122();
-            $options[$id] = $group->campus()->institution()->legalName().' · '.$group->campus()->name().' · '.$group->schoolShift()->name().' · '.$group->code().' · '.$assignment->subject()->name().' · '.$group->academicYear()->year();
-            if ($selected !== '' && $selected !== $id) { continue; }
+            $options[$id] = $group->campus()->institution()->legalName() . ' · ' . $group->campus()->name() . ' · ' . $group->schoolShift()->name() . ' · ' . $group->code() . ' · ' . $assignment->subject()->name() . ' · ' . $group->academicYear()->year();
+            if ($selected !== '' && $selected !== $id) {
+                continue;
+            }
             $names = array_values(array_filter($groups[$key], static fn(array $student): bool => $search === '' || mb_stripos($student['name'], $search) !== false));
             $rows[] = ['assignment' => $id, 'group' => $group->code(), 'institution' => $group->campus()->institution()->legalName(), 'campus' => $group->campus()->name(), 'shift' => $group->schoolShift()->name(), 'grade' => $group->academicGrade()->name(), 'subject' => $assignment->subject()->name(), 'year' => $group->academicYear()->year(), 'students' => $names];
         }
-        if ($selected !== '' && !isset($options[$selected])) { throw $this->createNotFoundException(); }
+        if ($selected !== '' && !isset($options[$selected])) {
+            throw $this->createNotFoundException();
+        }
         $detail = $request->request->getString('student');
         if ($detail !== '') {
-            if ($selected === '') { throw $this->createNotFoundException(); }
+            if ($selected === '') {
+                throw $this->createNotFoundException();
+            }
             foreach ($rows as $row) {
                 foreach ($row['students'] as $student) {
                     if ($student['id'] === $detail) {

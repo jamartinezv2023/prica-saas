@@ -23,7 +23,7 @@ final class EvidenceReceiptBuilder
         $timeZone = new \DateTimeZone($institution->timeZone());
 
         $supports = array_map(
-            static fn (EvidenceFile $file): array => [
+            static fn(EvidenceFile $file): array => [
                 'originalName' => $file->originalName(),
                 'mimeType' => $file->mimeType(),
                 'sizeBytes' => $file->sizeBytes(),

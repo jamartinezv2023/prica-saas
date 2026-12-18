@@ -6,9 +6,9 @@ namespace App\Controller;
 
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\SchoolShift;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
-use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Campus;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Institution;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;

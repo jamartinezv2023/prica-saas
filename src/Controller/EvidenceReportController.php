@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Evidence\Application\Query\EvidenceSearch;
-use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -198,20 +197,27 @@ final class EvidenceReportController extends AbstractController
         $xml = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="39" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="65" customWidth="1"/><col min="4" max="9" width="22" customWidth="1"/></cols><sheetData>';
         foreach ($rows as $i => $row) {
             $n = $i + 1;
-            $xml .= '<row r="'.$n.'">';
+            $xml .= '<row r="' . $n . '">';
             foreach ($row as $j => $value) {
                 $value = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $value) ?? '';
-                if ($i > 0 && $j === 8) { $xml .= '<c r="I'.$n.'" t="n"><v>'.(int)$value.'</v></c>'; continue; }
-                $xml .= '<c r="'.chr(65+$j).$n.'" t="inlineStr"><is><t xml:space="preserve">'.htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</t></is></c>';
+                if ($i > 0 && $j === 8) {
+                    $xml .= '<c r="I' . $n . '" t="n"><v>' . (int) $value . '</v></c>';
+                    continue;
+                }
+                $xml .= '<c r="' . chr(65 + $j) . $n . '" t="inlineStr"><is><t xml:space="preserve">' . htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</t></is></c>';
             }
             $xml .= '</row>';
         }
-        $xml .= '</sheetData><autoFilter ref="A1:I'.count($rows).'"/></worksheet>';
+        $xml .= '</sheetData><autoFilter ref="A1:I' . count($rows) . '"/></worksheet>';
         $tmp = tempnam(sys_get_temp_dir(), 'prica-xlsx-');
-        if (false === $tmp) { throw new \RuntimeException('XLSX_TEMP'); }
+        if (false === $tmp) {
+            throw new \RuntimeException('XLSX_TEMP');
+        }
         try {
             $zip = new \ZipArchive();
-            if (true !== $zip->open($tmp, \ZipArchive::OVERWRITE)) { throw new \RuntimeException('XLSX_OPEN'); }
+            if (true !== $zip->open($tmp, \ZipArchive::OVERWRITE)) {
+                throw new \RuntimeException('XLSX_OPEN');
+            }
             $parts = [
                 '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
                 '_rels/.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
@@ -219,11 +225,21 @@ final class EvidenceReportController extends AbstractController
                 'xl/_rels/workbook.xml.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
                 'xl/worksheets/sheet1.xml' => $xml,
             ];
-            foreach ($parts as $name => $bytes) { if (!$zip->addFromString($name, $bytes)) { throw new \RuntimeException('XLSX_PART'); } }
-            if (!$zip->close()) { throw new \RuntimeException('XLSX_CLOSE'); }
+            foreach ($parts as $name => $bytes) {
+                if (!$zip->addFromString($name, $bytes)) {
+                    throw new \RuntimeException('XLSX_PART');
+                }
+            }
+            if (!$zip->close()) {
+                throw new \RuntimeException('XLSX_CLOSE');
+            }
             $bytes = file_get_contents($tmp);
-            if (false === $bytes) { throw new \RuntimeException('XLSX_READ'); }
-            return new Response($bytes, 200, ['Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition'=>'attachment; filename="evidencias.xlsx"','Cache-Control'=>'private, no-store, max-age=0','X-Content-Type-Options'=>'nosniff']);
-        } finally { unlink($tmp); }
+            if (false === $bytes) {
+                throw new \RuntimeException('XLSX_READ');
+            }
+            return new Response($bytes, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition' => 'attachment; filename="evidencias.xlsx"','Cache-Control' => 'private, no-store, max-age=0','X-Content-Type-Options' => 'nosniff']);
+        } finally {
+            unlink($tmp);
+        }
     }
 }

@@ -6,8 +6,7 @@ namespace App\Tests\Architecture;
 
 use PHPUnit\Framework\TestCase;
 
-final class R1C_R5_R2_EnvironmentalTrackingQueryArchitectureTest
-    extends TestCase
+final class R1C_R5_R2_EnvironmentalTrackingQueryArchitectureTest extends TestCase
 {
     private string $root;
 

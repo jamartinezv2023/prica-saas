@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Gid\Application\Service;
@@ -36,7 +37,7 @@ final class ExperienceSupportService
 
     public function attach(Connection $db, string $record, string $author, ?UploadedFile $file): int
     {
-        if ($file === null || !$file->isValid() || (int)$file->getSize() > self::MAX_FILE) {
+        if ($file === null || !$file->isValid() || (int) $file->getSize() > self::MAX_FILE) {
             return 422;
         }
         $rows = $this->listForRecord($db, $record);
@@ -44,10 +45,10 @@ final class ExperienceSupportService
         $total = 0;
         $hashes = [];
         foreach ($active as $row) {
-            $total += (int)$row['size_bytes'];
-            $hashes[] = (string)$row['sha256'];
+            $total += (int) $row['size_bytes'];
+            $hashes[] = (string) $row['sha256'];
         }
-        if (count($rows) >= self::MAX_AUDIT || count($active) >= self::MAX_FILES || $total + (int)$file->getSize() > self::MAX_TOTAL) {
+        if (count($rows) >= self::MAX_AUDIT || count($active) >= self::MAX_FILES || $total + (int) $file->getSize() > self::MAX_TOTAL) {
             return 422;
         }
         try {
@@ -105,7 +106,7 @@ final class ExperienceSupportService
         if (is_resource($payload)) {
             $payload = stream_get_contents($payload, self::MAX_FILE + 1);
         }
-        if (!is_string($payload) || strlen($payload) !== (int)$row['size_bytes'] || !hash_equals((string)$row['sha256'], hash('sha256', $payload))) {
+        if (!is_string($payload) || strlen($payload) !== (int) $row['size_bytes'] || !hash_equals((string) $row['sha256'], hash('sha256', $payload))) {
             return new Response('Integridad del soporte no verificada.', 409);
         }
         $response = new Response($payload);
@@ -113,7 +114,8 @@ final class ExperienceSupportService
         $response->headers->set('Content-Type', 'application/octet-stream');
         $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
             ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-            str_replace('%', '_', (string)$row['original_name']), 'soporte.bin'
+            str_replace('%', '_', (string) $row['original_name']),
+            'soporte.bin'
         ));
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Content-Type-Options', 'nosniff');

@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Commercial\Domain;
 
 final class CommercialService
@@ -23,7 +25,16 @@ final class CommercialService
         $this->active = $active;
     }
 
-    public function code(): string { return $this->code; }
-    public function name(): string { return $this->name; }
-    public function active(): bool { return $this->active; }
+    public function code(): string
+    {
+        return $this->code;
+    }
+    public function name(): string
+    {
+        return $this->name;
+    }
+    public function active(): bool
+    {
+        return $this->active;
+    }
 }

@@ -64,10 +64,13 @@ final class AcademicCircuit
         $row = $db->fetchAssociative(
             "SELECT id, scope FROM gid_work_records WHERE id=:record AND tenant_id=:tenant AND author_id=:author
              AND assignment_id=:assignment AND period_id=:period AND category='ACADEMIC'",
-            $context + ['record'=>$source, 'period'=>$period]
+            $context + ['record' => $source, 'period' => $period]
         );
         return $row !== false && self::sameParticipants(
-            (string) $row['scope'], self::participants($db, $source), $scope, $participants
+            (string) $row['scope'],
+            self::participants($db, $source),
+            $scope,
+            $participants
         );
     }
 
@@ -87,7 +90,7 @@ final class AcademicCircuit
         $tenant = $user->tenantId();
         $result = [];
         $contexts = $em->getRepository(EvidenceAcademicContext::class)->findBy([
-            'tenant'=>$user->tenant(), 'academicGroup'=>$group, 'subject'=>$subject,
+            'tenant' => $user->tenant(), 'academicGroup' => $group, 'subject' => $subject,
         ]);
         foreach ($contexts as $context) {
             $evidence = $context->evidence();
@@ -108,8 +111,8 @@ final class AcademicCircuit
                 continue;
             }
             $result[$evidence->id()->toRfc4122()] = [
-                'title'=>$evidence->title(), 'period'=>$period->id()->toRfc4122(),
-                'enrollment'=>$enrollment?->id()->toRfc4122(),
+                'title' => $evidence->title(), 'period' => $period->id()->toRfc4122(),
+                'enrollment' => $enrollment?->id()->toRfc4122(),
             ];
         }
         return $result;

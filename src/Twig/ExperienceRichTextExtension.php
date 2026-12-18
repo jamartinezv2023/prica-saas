@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Twig;
@@ -34,19 +35,25 @@ final class ExperienceRichTextExtension extends AbstractExtension
                 $line = $matches[1];
             }
             if ($tag !== $list) {
-                if ($list !== '') { $html .= '</'.$list.'>'; }
-                if ($tag !== '') { $html .= '<'.$tag.'>'; }
+                if ($list !== '') {
+                    $html .= '</' . $list . '>';
+                }
+                if ($tag !== '') {
+                    $html .= '<' . $tag . '>';
+                }
                 $list = $tag;
             }
             if ($list !== '') {
-                $html .= '<li>'.self::inline($line).'</li>';
+                $html .= '<li>' . self::inline($line) . '</li>';
             } elseif (str_starts_with($line, '## ')) {
-                $html .= '<h4>'.self::inline(substr($line, 3)).'</h4>';
+                $html .= '<h4>' . self::inline(substr($line, 3)) . '</h4>';
             } elseif ($line !== '') {
-                $html .= '<p>'.self::inline($line).'</p>';
+                $html .= '<p>' . self::inline($line) . '</p>';
             }
         }
-        if ($list !== '') { $html .= '</'.$list.'>'; }
+        if ($list !== '') {
+            $html .= '</' . $list . '>';
+        }
         return $html;
     }
 
@@ -63,7 +70,7 @@ final class ExperienceRichTextExtension extends AbstractExtension
                 $bold = str_starts_with($part, '**');
                 $tag = $bold ? 'strong' : 'em';
                 $part = substr($part, $bold ? 2 : 1, $bold ? -2 : -1);
-                $html .= '<'.$tag.'>'.htmlspecialchars($part, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</'.$tag.'>';
+                $html .= '<' . $tag . '>' . htmlspecialchars($part, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</' . $tag . '>';
             } else {
                 $html .= htmlspecialchars($part, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             }

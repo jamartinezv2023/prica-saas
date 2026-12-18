@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Academic\Domain\ValueObject\EducationStage;
@@ -23,14 +25,14 @@ final class AcademicGradeController extends AbstractController
     {
         $tenant = $this->user()->tenant();
         $grades = $em->getRepository(AcademicGrade::class)
-            ->findBy(['tenant'=>$tenant], ['sortOrder'=>'ASC','code'=>'ASC']);
+            ->findBy(['tenant' => $tenant], ['sortOrder' => 'ASC','code' => 'ASC']);
         $counts = [];
         foreach ($grades as $grade) {
-            $counts[(string)$grade->id()] = $em->getRepository(AcademicGroup::class)
-                ->count(['tenant'=>$tenant,'academicGrade'=>$grade]);
+            $counts[(string) $grade->id()] = $em->getRepository(AcademicGroup::class)
+                ->count(['tenant' => $tenant,'academicGrade' => $grade]);
         }
         return $this->render('academic_grade/index.html.twig', [
-            'grades'=>$grades,'groupCounts'=>$counts,'educationStages'=>$this->stages(),
+            'grades' => $grades,'groupCounts' => $counts,'educationStages' => $this->stages(),
         ]);
     }
 
@@ -38,22 +40,25 @@ final class AcademicGradeController extends AbstractController
     public function create(Request $r, EntityManagerInterface $em): Response
     {
         $tenant = $this->user()->tenant();
-        if (!$this->isCsrfTokenValid('academic_grade_create',(string)$r->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('academic_grade_create', (string) $r->request->get('_token'))) {
             throw $this->createAccessDeniedException('Token CSRF inválido.');
         }
         try {
             $grade = new AcademicGrade(
                 $tenant,
-                trim((string)$r->request->get('code')),
-                trim((string)$r->request->get('name')),
-                EducationStage::from(trim((string)$r->request->get('education_stage'))),
+                trim((string) $r->request->get('code')),
+                trim((string) $r->request->get('name')),
+                EducationStage::from(trim((string) $r->request->get('education_stage'))),
                 $this->sortOrder($r->request->get('sort_order'))
             );
-            if (!$r->request->has('active')) { $grade->deactivate(); }
-            $em->persist($grade); $em->flush();
-            $this->addFlash('success','El grado fue creado.');
+            if (!$r->request->has('active')) {
+                $grade->deactivate();
+            }
+            $em->persist($grade);
+            $em->flush();
+            $this->addFlash('success', 'El grado fue creado.');
         } catch (\InvalidArgumentException|\ValueError|UniqueConstraintViolationException $e) {
-            $this->addFlash('error',$e instanceof UniqueConstraintViolationException
+            $this->addFlash('error', $e instanceof UniqueConstraintViolationException
                 ? 'Ya existe un grado con ese código.' : $e->getMessage());
         }
         return $this->redirectToRoute('app_academic_grades');
@@ -63,33 +68,33 @@ final class AcademicGradeController extends AbstractController
     public function edit(string $id, EntityManagerInterface $em): Response
     {
         return $this->render('academic_grade/edit.html.twig', [
-            'grade'=>$this->grade($em,$this->user()->tenant(),$id),
-            'educationStages'=>$this->stages(),
+            'grade' => $this->grade($em, $this->user()->tenant(), $id),
+            'educationStages' => $this->stages(),
         ]);
     }
 
     #[Route('/{id}', name: 'app_academic_grade_update', methods: ['POST'])]
     public function update(string $id, Request $r, EntityManagerInterface $em): Response
     {
-        $grade = $this->grade($em,$this->user()->tenant(),$id);
-        if (!$this->isCsrfTokenValid('academic_grade_update_'.$grade->id(),(string)$r->request->get('_token'))) {
+        $grade = $this->grade($em, $this->user()->tenant(), $id);
+        if (!$this->isCsrfTokenValid('academic_grade_update_' . $grade->id(), (string) $r->request->get('_token'))) {
             throw $this->createAccessDeniedException('Token CSRF inválido.');
         }
         try {
-            $grade->changeCode(trim((string)$r->request->get('code')));
-            $grade->rename(trim((string)$r->request->get('name')));
-            $grade->changeEducationStage(EducationStage::from(trim((string)$r->request->get('education_stage'))));
+            $grade->changeCode(trim((string) $r->request->get('code')));
+            $grade->rename(trim((string) $r->request->get('name')));
+            $grade->changeEducationStage(EducationStage::from(trim((string) $r->request->get('education_stage'))));
             $grade->changeSortOrder($this->sortOrder($r->request->get('sort_order')));
             $r->request->has('active') ? $grade->activate() : $grade->deactivate();
             $em->flush();
-            $this->addFlash('success','El grado fue actualizado.');
+            $this->addFlash('success', 'El grado fue actualizado.');
             return $this->redirectToRoute('app_academic_grades');
         } catch (\InvalidArgumentException|\ValueError|UniqueConstraintViolationException $e) {
-            $this->addFlash('error',$e instanceof UniqueConstraintViolationException
+            $this->addFlash('error', $e instanceof UniqueConstraintViolationException
                 ? 'Ya existe un grado con ese código.' : $e->getMessage());
             return $this->render('academic_grade/edit.html.twig', [
-                'grade'=>$grade,'educationStages'=>$this->stages(),
-            ], new Response(status:422));
+                'grade' => $grade,'educationStages' => $this->stages(),
+            ], new Response(status: 422));
         }
     }
 
@@ -97,32 +102,38 @@ final class AcademicGradeController extends AbstractController
     public function delete(string $id, Request $r, EntityManagerInterface $em): Response
     {
         $tenant = $this->user()->tenant();
-        $grade = $this->grade($em,$tenant,$id);
-        if (!$this->isCsrfTokenValid('academic_grade_delete_'.$grade->id(),(string)$r->request->get('_token'))) {
+        $grade = $this->grade($em, $tenant, $id);
+        if (!$this->isCsrfTokenValid('academic_grade_delete_' . $grade->id(), (string) $r->request->get('_token'))) {
             throw $this->createAccessDeniedException('Token CSRF inválido.');
         }
-        if ($em->getRepository(AcademicGroup::class)->count(['tenant'=>$tenant,'academicGrade'=>$grade]) > 0) {
-            $this->addFlash('error','No se puede eliminar un grado con grupos asociados; desactívelo.');
+        if ($em->getRepository(AcademicGroup::class)->count(['tenant' => $tenant,'academicGrade' => $grade]) > 0) {
+            $this->addFlash('error', 'No se puede eliminar un grado con grupos asociados; desactívelo.');
             return $this->redirectToRoute('app_academic_grades');
         }
-        $em->remove($grade); $em->flush();
-        $this->addFlash('success','El grado fue eliminado.');
+        $em->remove($grade);
+        $em->flush();
+        $this->addFlash('success', 'El grado fue eliminado.');
         return $this->redirectToRoute('app_academic_grades');
     }
 
     private function user(): User
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
-        $user=$this->getUser();
-        if (!$user instanceof User) { throw $this->createAccessDeniedException(); }
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
         return $user;
     }
 
     private function grade(EntityManagerInterface $em, Tenant $tenant, string $id): AcademicGrade
     {
-        try { $uuid=Uuid::fromString($id); }
-        catch (\InvalidArgumentException) { throw $this->createNotFoundException('Grado no encontrado.'); }
-        $grade=$em->getRepository(AcademicGrade::class)->find($uuid);
+        try {
+            $uuid = Uuid::fromString($id);
+        } catch (\InvalidArgumentException) {
+            throw $this->createNotFoundException('Grado no encontrado.');
+        }
+        $grade = $em->getRepository(AcademicGrade::class)->find($uuid);
         if (!$grade instanceof AcademicGrade || !$grade->tenant()->id()->equals($tenant->id())) {
             throw $this->createNotFoundException('Grado no encontrado.');
         }
@@ -131,21 +142,21 @@ final class AcademicGradeController extends AbstractController
 
     private function sortOrder(mixed $value): int
     {
-        $v=trim((string)$value);
-        if ($v==='' || !ctype_digit($v) || (int)$v>65535) {
+        $v = trim((string) $value);
+        if ($v === '' || !ctype_digit($v) || (int) $v > 65535) {
             throw new \InvalidArgumentException('El orden debe ser un entero entre 0 y 65535.');
         }
-        return (int)$v;
+        return (int) $v;
     }
 
     /** @return list<array{value: string, label: string}> */
     private function stages(): array
     {
         return [
-            ['value'=>EducationStage::PRESCHOOL->value,'label'=>'Preescolar'],
-            ['value'=>EducationStage::BASIC_PRIMARY->value,'label'=>'Básica primaria'],
-            ['value'=>EducationStage::BASIC_SECONDARY->value,'label'=>'Básica secundaria'],
-            ['value'=>EducationStage::MEDIA->value,'label'=>'Media'],
+            ['value' => EducationStage::PRESCHOOL->value,'label' => 'Preescolar'],
+            ['value' => EducationStage::BASIC_PRIMARY->value,'label' => 'Básica primaria'],
+            ['value' => EducationStage::BASIC_SECONDARY->value,'label' => 'Básica secundaria'],
+            ['value' => EducationStage::MEDIA->value,'label' => 'Media'],
         ];
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Tests\Unit\Gid;
@@ -10,8 +11,10 @@ final class ExperienceRichTextExtensionTest extends TestCase
 {
     public function testLimitedRichFormatting(): void
     {
-        self::assertSame('<h4>Resultados</h4><p><strong>Logro</strong> y <em>reflexión</em></p><ul><li>Uno</li><li>Dos</li></ul><ol><li>Tres</li></ol><p>Fin</p>',
-            ExperienceRichTextExtension::render("## Resultados\r\n**Logro** y *reflexión*\n- Uno\n- Dos\n1. Tres\nFin"));
+        self::assertSame(
+            '<h4>Resultados</h4><p><strong>Logro</strong> y <em>reflexión</em></p><ul><li>Uno</li><li>Dos</li></ul><ol><li>Tres</li></ol><p>Fin</p>',
+            ExperienceRichTextExtension::render("## Resultados\r\n**Logro** y *reflexión*\n- Uno\n- Dos\n1. Tres\nFin")
+        );
     }
 
     public function testUntrustedHtmlAndScriptAreOnlyText(): void

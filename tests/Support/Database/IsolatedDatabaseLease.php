@@ -64,7 +64,11 @@ final readonly class IsolatedDatabaseLease
             }
             $seen[$id] = true;
             $result[] = new self($id, $prefix, new MariaDBConnection(
-                $host, $port, $database, $user, $password
+                $host,
+                $port,
+                $database,
+                $user,
+                $password
             ));
         }
 

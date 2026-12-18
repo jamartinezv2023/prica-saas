@@ -6,8 +6,7 @@ namespace App\Tests\Architecture;
 
 use PHPUnit\Framework\TestCase;
 
-final class R7R2B1InstitutionAdministrationArchitectureTest
-    extends TestCase
+final class R7R2B1InstitutionAdministrationArchitectureTest extends TestCase
 {
     private function root(): string
     {

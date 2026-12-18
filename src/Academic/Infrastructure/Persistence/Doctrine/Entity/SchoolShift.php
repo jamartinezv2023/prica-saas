@@ -78,14 +78,38 @@ final class SchoolShift
         $this->endsAt = $endsAt;
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function tenant(): Tenant { return $this->tenant; }
-    public function campus(): Campus { return $this->campus; }
-    public function code(): string { return $this->code; }
-    public function name(): string { return $this->name; }
-    public function startsAt(): ?\DateTimeImmutable { return $this->startsAt; }
-    public function endsAt(): ?\DateTimeImmutable { return $this->endsAt; }
-    public function isActive(): bool { return $this->active; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+    public function campus(): Campus
+    {
+        return $this->campus;
+    }
+    public function code(): string
+    {
+        return $this->code;
+    }
+    public function name(): string
+    {
+        return $this->name;
+    }
+    public function startsAt(): ?\DateTimeImmutable
+    {
+        return $this->startsAt;
+    }
+    public function endsAt(): ?\DateTimeImmutable
+    {
+        return $this->endsAt;
+    }
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
 
     public function changeTimes(
         ?\DateTimeImmutable $startsAt,
@@ -106,8 +130,14 @@ final class SchoolShift
         $this->code = self::normalizeCode($code);
     }
 
-    public function activate(): void { $this->active = true; }
-    public function deactivate(): void { $this->active = false; }
+    public function activate(): void
+    {
+        $this->active = true;
+    }
+    public function deactivate(): void
+    {
+        $this->active = false;
+    }
 
     private static function assertTimes(
         ?\DateTimeImmutable $startsAt,

@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Commercial\Domain;
 
 final class PlanService
@@ -13,6 +15,12 @@ final class PlanService
         }
     }
 
-    public function service(): CommercialService { return $this->service; }
-    public function limit(): ?int { return $this->limit; }
+    public function service(): CommercialService
+    {
+        return $this->service;
+    }
+    public function limit(): ?int
+    {
+        return $this->limit;
+    }
 }

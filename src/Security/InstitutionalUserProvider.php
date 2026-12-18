@@ -14,7 +14,6 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 /** @implements UserProviderInterface<User> */
 final class InstitutionalUserProvider implements UserProviderInterface
 {
-
     public function __construct(
         private readonly EntityManagerInterface $entityManager
     ) {}

@@ -6,8 +6,7 @@ namespace App\Tests\Architecture;
 
 use PHPUnit\Framework\TestCase;
 
-final class R1C_R5_R2_EnvironmentalManagementArchitectureTest
-    extends TestCase
+final class R1C_R5_R2_EnvironmentalManagementArchitectureTest extends TestCase
 {
     private string $controller;
     private string $template;
@@ -52,7 +51,7 @@ final class R1C_R5_R2_EnvironmentalManagementArchitectureTest
 
     public function testContextAuthorizationIsRequiredOnWriteAndRead(): void
     {
-        $policy = (string) file_get_contents(dirname(__DIR__, 2).'/src/Tracking/Application/Query/TeacherEnvironmentalContext.php');
+        $policy = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Tracking/Application/Query/TeacherEnvironmentalContext.php');
         foreach (['TeacherAssignmentAccessPolicy', 'Enrollment::STATUS_ACTIVE', 'tenant()->id()->equals', 'allowsRegistration', 'evidenceMatches'] as $guard) {
             self::assertStringContainsString($guard, $policy);
         }

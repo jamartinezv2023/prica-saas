@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Gid\Infrastructure\Persistence\Doctrine\Entity;
 
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
@@ -62,14 +64,44 @@ final class GidLessonPlanRevision
         $this->recordedAt = new \DateTimeImmutable();
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function plan(): GidLessonPlan { return $this->plan; }
-    public function author(): User { return $this->author; }
-    public function revisionNumber(): int { return $this->revisionNumber; }
-    public function title(): string { return $this->title; }
-    public function objectives(): string { return $this->objectives; }
-    public function activities(): string { return $this->activities; }
-    public function assessment(): ?string { return $this->assessment; }
-    public function status(): string { return $this->status; }
-    public function recordedAt(): \DateTimeImmutable { return $this->recordedAt; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function plan(): GidLessonPlan
+    {
+        return $this->plan;
+    }
+    public function author(): User
+    {
+        return $this->author;
+    }
+    public function revisionNumber(): int
+    {
+        return $this->revisionNumber;
+    }
+    public function title(): string
+    {
+        return $this->title;
+    }
+    public function objectives(): string
+    {
+        return $this->objectives;
+    }
+    public function activities(): string
+    {
+        return $this->activities;
+    }
+    public function assessment(): ?string
+    {
+        return $this->assessment;
+    }
+    public function status(): string
+    {
+        return $this->status;
+    }
+    public function recordedAt(): \DateTimeImmutable
+    {
+        return $this->recordedAt;
+    }
 }

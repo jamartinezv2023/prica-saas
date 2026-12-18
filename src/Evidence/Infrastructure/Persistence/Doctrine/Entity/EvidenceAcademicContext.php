@@ -60,13 +60,34 @@ final class EvidenceAcademicContext
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public function evidence(): Evidence { return $this->evidence; }
-    public function tenant(): Tenant { return $this->tenant; }
-    public function academicGroup(): ?AcademicGroup { return $this->academicGroup; }
-    public function subject(): ?Subject { return $this->subject; }
-    public function enrollment(): ?Enrollment { return $this->enrollment; }
-    public function createdAt(): \DateTimeImmutable { return $this->createdAt; }
-    public function updatedAt(): ?\DateTimeImmutable { return $this->updatedAt; }
+    public function evidence(): Evidence
+    {
+        return $this->evidence;
+    }
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+    public function academicGroup(): ?AcademicGroup
+    {
+        return $this->academicGroup;
+    }
+    public function subject(): ?Subject
+    {
+        return $this->subject;
+    }
+    public function enrollment(): ?Enrollment
+    {
+        return $this->enrollment;
+    }
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+    public function updatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
 
     public function changeAcademicContext(
         ?AcademicGroup $academicGroup,

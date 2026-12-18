@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Gid\Application\Service;
 
+use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\GidLessonPlan;
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\GidLessonPlanRevision;
 use App\Gid\Infrastructure\Persistence\Doctrine\Entity\GidWeeklyFollowUp;
+use App\Gid\Infrastructure\Persistence\Doctrine\Entity\GidWeeklyFollowUpRevision;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use Doctrine\DBAL\LockMode;
-use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
-use App\Gid\Infrastructure\Persistence\Doctrine\Entity\GidWeeklyFollowUpRevision;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -75,7 +75,9 @@ final class GidLessonPlanWriter
     ): GidWeeklyFollowUp {
         return $this->em->wrapInTransaction(function () use ($planId, $actor, $weekStart, $progress, $adjustments): GidWeeklyFollowUp {
             $plan = $this->lockedOwnedPlan($planId, $actor);
-            if ($plan->status() === GidLessonPlan::STATUS_ARCHIVED) { throw new \DomainException('GID_PLAN_ARCHIVED'); }
+            if ($plan->status() === GidLessonPlan::STATUS_ARCHIVED) {
+                throw new \DomainException('GID_PLAN_ARCHIVED');
+            }
             $this->assertWeekDate($plan, $weekStart);
             $followUp = new GidWeeklyFollowUp($plan, $actor, $weekStart, $progress, $adjustments);
             $this->em->persist($followUp);
@@ -86,55 +88,63 @@ final class GidLessonPlanWriter
 
     public function archive(Uuid $planId, User $actor, int $expectedVersion): GidLessonPlan
     {
-        return $this->em->wrapInTransaction(function () use ($planId,$actor,$expectedVersion): GidLessonPlan {
-            $plan=$this->lockedOwnedPlan($planId,$actor);
-            $this->assertExpectedVersion($plan,$expectedVersion);
+        return $this->em->wrapInTransaction(function () use ($planId, $actor, $expectedVersion): GidLessonPlan {
+            $plan = $this->lockedOwnedPlan($planId, $actor);
+            $this->assertExpectedVersion($plan, $expectedVersion);
             $plan->archive();
-            $this->em->persist(new GidLessonPlanRevision($plan,$actor));
+            $this->em->persist(new GidLessonPlanRevision($plan, $actor));
             return $plan;
         });
     }
 
     public function restore(Uuid $planId, User $actor, int $expectedVersion): GidLessonPlan
     {
-        return $this->em->wrapInTransaction(function () use ($planId,$actor,$expectedVersion): GidLessonPlan {
-            $plan=$this->lockedOwnedPlan($planId,$actor);
-            $this->assertExpectedVersion($plan,$expectedVersion);
-            $this->assertAssignmentOwner($plan->assignment(),$actor);
+        return $this->em->wrapInTransaction(function () use ($planId, $actor, $expectedVersion): GidLessonPlan {
+            $plan = $this->lockedOwnedPlan($planId, $actor);
+            $this->assertExpectedVersion($plan, $expectedVersion);
+            $this->assertAssignmentOwner($plan->assignment(), $actor);
             $plan->restore();
-            $this->em->persist(new GidLessonPlanRevision($plan,$actor));
+            $this->em->persist(new GidLessonPlanRevision($plan, $actor));
             return $plan;
         });
     }
 
     public function reviseWeek(Uuid $id, User $actor, int $expectedVersion, string $progress, ?string $adjustments): GidWeeklyFollowUp
     {
-        return $this->em->wrapInTransaction(function () use ($id,$actor,$expectedVersion,$progress,$adjustments): GidWeeklyFollowUp {
-            $week=$this->lockedOwnedWeek($id,$actor);
-            if ($week->version() !== $expectedVersion) { throw new \DomainException('GID_WEEK_VERSION_CONFLICT'); }
-            $week->revise($progress,$adjustments);
-            $this->em->persist(new GidWeeklyFollowUpRevision($week,$actor));
+        return $this->em->wrapInTransaction(function () use ($id, $actor, $expectedVersion, $progress, $adjustments): GidWeeklyFollowUp {
+            $week = $this->lockedOwnedWeek($id, $actor);
+            if ($week->version() !== $expectedVersion) {
+                throw new \DomainException('GID_WEEK_VERSION_CONFLICT');
+            }
+            $week->revise($progress, $adjustments);
+            $this->em->persist(new GidWeeklyFollowUpRevision($week, $actor));
             return $week;
         });
     }
 
     public function archiveWeek(Uuid $id, User $actor, int $expectedVersion): GidWeeklyFollowUp
     {
-        return $this->em->wrapInTransaction(function () use ($id,$actor,$expectedVersion): GidWeeklyFollowUp {
-            $week=$this->lockedOwnedWeek($id,$actor);
-            if ($week->version() !== $expectedVersion) { throw new \DomainException('GID_WEEK_VERSION_CONFLICT'); }
+        return $this->em->wrapInTransaction(function () use ($id, $actor, $expectedVersion): GidWeeklyFollowUp {
+            $week = $this->lockedOwnedWeek($id, $actor);
+            if ($week->version() !== $expectedVersion) {
+                throw new \DomainException('GID_WEEK_VERSION_CONFLICT');
+            }
             $week->archive();
-            $this->em->persist(new GidWeeklyFollowUpRevision($week,$actor));
+            $this->em->persist(new GidWeeklyFollowUpRevision($week, $actor));
             return $week;
         });
     }
 
     private function lockedOwnedWeek(Uuid $id, User $actor): GidWeeklyFollowUp
     {
-        $week=$this->em->find(GidWeeklyFollowUp::class,$id,LockMode::PESSIMISTIC_WRITE);
-        if (!$week instanceof GidWeeklyFollowUp) { throw new \DomainException('GID_WEEK_FORBIDDEN'); }
-        $plan = $this->lockedOwnedPlan($week->plan()->id(),$actor);
-        if ($plan->status() === GidLessonPlan::STATUS_ARCHIVED) { throw new \DomainException('GID_PLAN_ARCHIVED'); }
+        $week = $this->em->find(GidWeeklyFollowUp::class, $id, LockMode::PESSIMISTIC_WRITE);
+        if (!$week instanceof GidWeeklyFollowUp) {
+            throw new \DomainException('GID_WEEK_FORBIDDEN');
+        }
+        $plan = $this->lockedOwnedPlan($week->plan()->id(), $actor);
+        if ($plan->status() === GidLessonPlan::STATUS_ARCHIVED) {
+            throw new \DomainException('GID_PLAN_ARCHIVED');
+        }
         return $week;
     }
 
@@ -165,10 +175,14 @@ final class GidLessonPlanWriter
         $a = $plan->assignment();
         $year = $a->academicYear();
         foreach ([$a->startsOn(), $year->startsOn()] as $start) {
-            if ($start && $date->modify('+6 days')->format('Y-m-d') < $start->format('Y-m-d')) { throw new \DomainException('GID_WEEK_OUTSIDE_CONTEXT'); }
+            if ($start && $date->modify('+6 days')->format('Y-m-d') < $start->format('Y-m-d')) {
+                throw new \DomainException('GID_WEEK_OUTSIDE_CONTEXT');
+            }
         }
         foreach ([$a->endsOn(), $year->endsOn()] as $end) {
-            if ($end && $date->format('Y-m-d') > $end->format('Y-m-d')) { throw new \DomainException('GID_WEEK_OUTSIDE_CONTEXT'); }
+            if ($end && $date->format('Y-m-d') > $end->format('Y-m-d')) {
+                throw new \DomainException('GID_WEEK_OUTSIDE_CONTEXT');
+            }
         }
     }
 

@@ -74,7 +74,9 @@ final class IntegrationDatabaseContext
     public function executor(): GuardedIntegrationProcessExecutor
     {
         return new GuardedIntegrationProcessExecutor(
-            new CommandRunner(), $this->databaseEnvironment, $this->connection()
+            new CommandRunner(),
+            $this->databaseEnvironment,
+            $this->connection()
         );
     }
 

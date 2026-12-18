@@ -7,8 +7,8 @@ namespace App\Evidence\Application\Query;
 use App\Academic\Domain\ValueObject\EducationStage;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicGrade;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicGroup;
-use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicPeriod;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Subject;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\SubjectArea;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
@@ -36,8 +36,7 @@ final class EvidenceSearch
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager
-    ) {
-    }
+    ) {}
 
     /**
      * @param array<string, mixed> $query
@@ -52,7 +51,7 @@ final class EvidenceSearch
             'period' => $this->uuid($query['period'] ?? null),
             'stage' => $this->choice(
                 $query['stage'] ?? null,
-                array_map(static fn (EducationStage $stage): string => $stage->value, EducationStage::cases())
+                array_map(static fn(EducationStage $stage): string => $stage->value, EducationStage::cases())
             ),
             'grade' => $this->uuid($query['grade'] ?? null),
             'group' => $this->uuid($query['group'] ?? null),
@@ -188,25 +187,29 @@ final class EvidenceSearch
     public function page(Tenant $tenant, array $filters, int $requested, \App\Identity\Infrastructure\Persistence\Doctrine\Entity\User $viewer): array
     {
         $base = $this->filteredBuilder($tenant, $filters, $viewer);
-        $summary = ['total'=>0, 'byStatus'=>array_fill_keys(self::STATUSES,0)];
-        foreach (['byStatus'=>['e.status',null], 'byCampus'=>['c.name','c.id'], 'byArea'=>['a.name','a.id'], 'byPeriod'=>['p.name','p.id'], 'byAuthor'=>['u.email','u.id'], 'byDate'=>['e.evidenceDate',null], 'byVisibility'=>['e.visibility',null]] as $key=>[$field,$identity]) {
+        $summary = ['total' => 0, 'byStatus' => array_fill_keys(self::STATUSES, 0)];
+        foreach (['byStatus' => ['e.status',null], 'byCampus' => ['c.name','c.id'], 'byArea' => ['a.name','a.id'], 'byPeriod' => ['p.name','p.id'], 'byAuthor' => ['u.email','u.id'], 'byDate' => ['e.evidenceDate',null], 'byVisibility' => ['e.visibility',null]] as $key => [$field,$identity]) {
             $q = clone $base;
-            $q->select($field.' AS label, COUNT(DISTINCT e.id) AS amount')->resetDQLPart('orderBy')->groupBy($field);
-            if ($identity !== null) { $q->addSelect($identity.' AS bucketId')->addGroupBy($identity); }
+            $q->select($field . ' AS label, COUNT(DISTINCT e.id) AS amount')->resetDQLPart('orderBy')->groupBy($field);
+            if ($identity !== null) {
+                $q->addSelect($identity . ' AS bucketId')->addGroupBy($identity);
+            }
             $rows = $q->getQuery()->getArrayResult();
             foreach ($rows as $row) {
-                $label = $row['label'] instanceof \DateTimeInterface ? $row['label']->format('Y-m-d') : (string)$row['label'];
-                if ($identity !== null) { $label .= ' ['.(string)$row['bucketId'].']'; }
-                $summary[$key][$label] = (int)$row['amount'];
+                $label = $row['label'] instanceof \DateTimeInterface ? $row['label']->format('Y-m-d') : (string) $row['label'];
+                if ($identity !== null) {
+                    $label .= ' [' . (string) $row['bucketId'] . ']';
+                }
+                $summary[$key][$label] = (int) $row['amount'];
             }
             $summary[$key] ??= [];
             ksort($summary[$key]);
         }
         $summary['total'] = array_sum($summary['byStatus']);
-        $pages = max(1,(int)ceil($summary['total']/20));
-        $page = min($pages,max(1,$requested));
-        $items = $base->distinct()->setFirstResult(($page-1)*20)->setMaxResults(20)->getQuery()->getResult();
-        return ['evidences'=>$items,'summary'=>$summary,'page'=>$page,'pages'=>$pages];
+        $pages = max(1, (int) ceil($summary['total'] / 20));
+        $page = min($pages, max(1, $requested));
+        $items = $base->distinct()->setFirstResult(($page - 1) * 20)->setMaxResults(20)->getQuery()->getResult();
+        return ['evidences' => $items,'summary' => $summary,'page' => $page,'pages' => $pages];
     }
 
     /**
@@ -314,10 +317,10 @@ final class EvidenceSearch
         $builder
             ->andWhere(sprintf('%s = :%s', $field, $parameter))
             ->setParameter(
-            $parameter,
-            Uuid::fromString($value),
-            'uuid'
-        );
+                $parameter,
+                Uuid::fromString($value),
+                'uuid'
+            );
     }
 
     private function text(mixed $value, int $maxLength): string

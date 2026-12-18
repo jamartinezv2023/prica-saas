@@ -76,13 +76,34 @@ final class AcademicGrade
         $this->sortOrder = $sortOrder;
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function tenant(): Tenant { return $this->tenant; }
-    public function code(): string { return $this->code; }
-    public function name(): string { return $this->name; }
-    public function educationStage(): EducationStage { return $this->educationStage; }
-    public function sortOrder(): int { return $this->sortOrder; }
-    public function isActive(): bool { return $this->active; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+    public function code(): string
+    {
+        return $this->code;
+    }
+    public function name(): string
+    {
+        return $this->name;
+    }
+    public function educationStage(): EducationStage
+    {
+        return $this->educationStage;
+    }
+    public function sortOrder(): int
+    {
+        return $this->sortOrder;
+    }
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
 
     public function rename(string $name): void
     {
@@ -110,8 +131,14 @@ final class AcademicGrade
         $this->sortOrder = $sortOrder;
     }
 
-    public function activate(): void { $this->active = true; }
-    public function deactivate(): void { $this->active = false; }
+    public function activate(): void
+    {
+        $this->active = true;
+    }
+    public function deactivate(): void
+    {
+        $this->active = false;
+    }
 
     private static function normalizeCode(string $code): string
     {

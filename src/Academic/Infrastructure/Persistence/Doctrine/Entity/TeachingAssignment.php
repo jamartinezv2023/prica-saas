@@ -84,20 +84,44 @@ final class TeachingAssignment
         $this->endsOn = $endsOn;
     }
 
-    public function id(): Uuid { return $this->id; }
-    public function tenant(): Tenant { return $this->tenant; }
-    public function teacher(): User { return $this->teacher; }
-    public function subject(): Subject { return $this->subject; }
-    public function academicGroup(): AcademicGroup { return $this->academicGroup; }
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+    public function teacher(): User
+    {
+        return $this->teacher;
+    }
+    public function subject(): Subject
+    {
+        return $this->subject;
+    }
+    public function academicGroup(): AcademicGroup
+    {
+        return $this->academicGroup;
+    }
 
     public function academicYear(): AcademicYear
     {
         return $this->academicGroup->academicYear();
     }
 
-    public function startsOn(): ?\DateTimeImmutable { return $this->startsOn; }
-    public function endsOn(): ?\DateTimeImmutable { return $this->endsOn; }
-    public function isActive(): bool { return $this->active; }
+    public function startsOn(): ?\DateTimeImmutable
+    {
+        return $this->startsOn;
+    }
+    public function endsOn(): ?\DateTimeImmutable
+    {
+        return $this->endsOn;
+    }
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
 
     public function changeDates(
         ?\DateTimeImmutable $startsOn,
@@ -113,8 +137,14 @@ final class TeachingAssignment
         $this->endsOn = $endsOn;
     }
 
-    public function activate(): void { $this->active = true; }
-    public function deactivate(): void { $this->active = false; }
+    public function activate(): void
+    {
+        $this->active = true;
+    }
+    public function deactivate(): void
+    {
+        $this->active = false;
+    }
 
     private static function assertSameTenant(
         Tenant $tenant,

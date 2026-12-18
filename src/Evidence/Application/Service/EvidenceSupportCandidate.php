@@ -15,8 +15,7 @@ final class EvidenceSupportCandidate
         private readonly string $mimeType,
         private readonly int $sizeBytes,
         private readonly string $checksumSha256
-    ) {
-    }
+    ) {}
 
     public function uploadedFile(): UploadedFile
     {

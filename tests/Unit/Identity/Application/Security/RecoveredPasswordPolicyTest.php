@@ -1,9 +1,12 @@
 <?php
 
 declare(strict_types=1);
+
 namespace App\Tests\Unit\Identity\Application\Security;
+
 use App\Identity\Application\Security\PasswordPolicy;
 use PHPUnit\Framework\TestCase;
+
 final class RecoveredPasswordPolicyTest extends TestCase
 {
     public function testAcceptsStrongIndependentPassword(): void
