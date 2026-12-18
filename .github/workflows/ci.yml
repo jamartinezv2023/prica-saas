@@ -51,14 +51,17 @@ jobs:
         run: composer style:check
 
       - name: PHPStan nivel 8
+        if: ${{ !cancelled() }}
         run: composer analyse
 
       - name: PHPUnit con informes Clover y JUnit
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p var/coverage var/test-results
           php bin/phpunit --coverage-clover var/coverage/clover.xml --log-junit var/test-results/junit.xml
 
       - name: Cobertura exclusivamente unitaria
+        if: ${{ !cancelled() }}
         run: |
           php bin/phpunit --testsuite Unit --coverage-clover var/coverage/unit-clover.xml --log-junit var/test-results/unit-junit.xml
           php -r '$x = simplexml_load_file("var/coverage/unit-clover.xml"); $m = $x->project->metrics; $total = (int) $m["statements"]; $covered = (int) $m["coveredstatements"]; if ($total <= 0) { exit(1); } printf("Unit statement coverage: %.2f%%\n", 100 * $covered / $total); exit(2 * $covered >= $total ? 0 : 1);'
@@ -81,7 +84,7 @@ jobs:
         run: composer audit --locked
 
   integration:
-    name: MariaDB integration (Testcontainers)
+    name: MariaDB integration (isolated leases)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -113,27 +116,23 @@ jobs:
 
       - uses: ramsey/composer-install@v3
 
-      - name: Execute real MariaDB integration suite
-        run: |
-          php vendor/bin/phpunit -c phpunit.integration.xml --testdox --fail-on-skipped --fail-on-incomplete --log-junit var/test-results/integration-junit.xml
-
-      - name: Verify integration evidence
-        run: |
-          php -r '$x = simplexml_load_file("var/test-results/integration-junit.xml"); if ($x === false || count($x->xpath("//testcase")) === 0 || count($x->xpath("//failure|//error|//skipped")) !== 0) { exit(1); } printf("Integration cases: %d\n", count($x->xpath("//testcase")));'
+      - name: Execute real MariaDB integration suite under verified private leases
+        run: python3 .github/scripts/isolated-integration.py
 
       - name: Publish integration evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: prica-mariadb-integration-reports
-          path: var/test-results/integration-junit.xml
+          path: var/test-results/integration/
           if-no-files-found: error
           retention-days: 14
 
   sonarcloud:
     name: Analisis SonarCloud
-    needs: [quality, integration]
-    if: ${{ needs.quality.result == 'success' && needs.integration.result == 'success' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
+    # Diagnostics must run even if another required check fails; failures still block release.
+    needs: [quality]
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
