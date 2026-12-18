@@ -18,6 +18,7 @@ final class InstitutionIdentityExtension extends AbstractExtension
         return [new TwigFunction('prica_institution_identity', $this->identity(...))];
     }
 
+    /** @return array{name:string,short:string,primary:string,secondary:string,accent:string,logo:?string,favicon:string} */
     public function identity(?object $user): array
     {
         $default = ['name'=>'', 'short'=>'', 'primary'=>'#115B70', 'secondary'=>'#183D71',

@@ -8,16 +8,25 @@ use App\Academic\Application\Security\TeacherAssignmentAccessPolicy;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Enrollment;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\AcademicGroup;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Subject;
+use App\Academic\Infrastructure\Persistence\Doctrine\Entity\Student;
 use App\Academic\Infrastructure\Persistence\Doctrine\Entity\TeachingAssignment;
 use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\EvidenceAcademicContext;
+use App\Evidence\Infrastructure\Persistence\Doctrine\Entity\Evidence;
 use App\Identity\Infrastructure\Persistence\Doctrine\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 
-/** Derive all choices from the authenticated teacher, never from submitted identifiers. */
+/**
+ * Derive all choices from the authenticated teacher, never from submitted identifiers.
+ *
+ * @phpstan-type TeacherScope array<string,array{subjects:list<string>,students:list<string>}>
+ * @phpstan-type EvidenceScope array<string,array<string,array<string,array<string,true>>>>
+ * @phpstan-type TeacherContext array{groups:array<string,AcademicGroup>,subjects:array<string,Subject>,students:array<string,Student>,assignments:array<string,array<string,list<TeachingAssignment>>>,enrollments:array<string,array<string,Enrollment>>,evidences:array<string,Evidence>,evidenceScope:EvidenceScope,scope:TeacherScope}
+ */
 final readonly class TeacherEnvironmentalContext
 {
     public function __construct(private TeacherAssignmentAccessPolicy $policy) {}
 
+    /** @return TeacherContext */
     public function build(EntityManagerInterface $em, User $user, \DateTimeImmutable $today): array
     {
         $tenant = $user->tenant();
@@ -71,21 +80,21 @@ final readonly class TeacherEnvironmentalContext
                 }
             }
         }
-        foreach (['groups','subjects','students','evidences'] as $key) {
-            uasort($data[$key], static fn ($a, $b): int => strcasecmp(
-                $key === 'students' ? $a->fullName() : ($key === 'evidences' ? $a->title() : $a->name()),
-                $key === 'students' ? $b->fullName() : ($key === 'evidences' ? $b->title() : $b->name())
-            ));
-        }
+        uasort($data['groups'], static fn (AcademicGroup $a, AcademicGroup $b): int => strcasecmp($a->name(), $b->name()));
+        uasort($data['subjects'], static fn (Subject $a, Subject $b): int => strcasecmp($a->name(), $b->name()));
+        uasort($data['students'], static fn (Student $a, Student $b): int => strcasecmp($a->fullName(), $b->fullName()));
+        uasort($data['evidences'], static fn (Evidence $a, Evidence $b): int => strcasecmp($a->title(), $b->title()));
         return $data;
     }
 
+    /** @param TeacherScope $scope */
     public static function allowsTuple(array $scope, string $group, string $subject, string $student): bool
     {
         return in_array($subject, $scope[$group]['subjects'] ?? [], true)
             && in_array($student, $scope[$group]['students'] ?? [], true);
     }
 
+    /** @param TeacherContext $data */
     public function allowsRegistration(array $data, User $user, string $group, string $subject, string $student, \DateTimeImmutable $date, \DateTimeImmutable $today): bool
     {
         if (!self::allowsTuple($data['scope'], $group, $subject, $student) || $date > $today

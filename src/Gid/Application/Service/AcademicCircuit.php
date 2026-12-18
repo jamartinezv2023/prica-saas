@@ -21,7 +21,10 @@ final class AcademicCircuit
         return in_array($alert, self::ALERTS, true);
     }
 
-    /** @param list<string> $source @param list<string> $target */
+    /**
+     * @param array<array-key,string> $source
+     * @param array<array-key,string> $target
+     */
     public static function sameParticipants(string $sourceScope, array $source, string $targetScope, array $target): bool
     {
         sort($source);
@@ -29,13 +32,16 @@ final class AcademicCircuit
         return $sourceScope === $targetScope && $source === $target;
     }
 
-    /** @param list<string> $participants */
+    /** @param array<array-key,string> $participants */
     public static function evidenceScopeMatches(?string $enrollment, string $scope, array $participants): bool
     {
         return $enrollment === null || ($scope === 'individual' && $participants === [$enrollment]);
     }
 
-    /** @param array<string,string> $context @return list<array<string,mixed>> */
+    /**
+     * @param array<string,string> $context
+     * @return list<array<string,mixed>>
+     */
     public static function records(Connection $db, array $context): array
     {
         return $db->fetchAllAssociative(
@@ -46,7 +52,10 @@ final class AcademicCircuit
         );
     }
 
-    /** @param array<string,string> $context @param list<string> $participants */
+    /**
+     * @param array<string,string> $context
+     * @param array<array-key,string> $participants
+     */
     public static function allowsSource(Connection $db, array $context, string $source, string $period, string $scope, array $participants): bool
     {
         if (!Uuid::isValid($source)) {
@@ -106,7 +115,10 @@ final class AcademicCircuit
         return $result;
     }
 
-    /** @param array<string,array{title:string,period:string,enrollment:?string}> $evidences @param list<string> $participants */
+    /**
+     * @param array<string,array{title:string,period:string,enrollment:?string}> $evidences
+     * @param array<array-key,string> $participants
+     */
     public static function allowsEvidence(array $evidences, string $id, string $period, string $scope, array $participants): bool
     {
         $item = $evidences[$id] ?? null;

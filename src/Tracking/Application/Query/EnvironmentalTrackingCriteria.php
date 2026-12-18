@@ -6,6 +6,7 @@ namespace App\Tracking\Application\Query;
 
 final readonly class EnvironmentalTrackingCriteria
 {
+    /** @param array<string,array{subjects:list<string>,students:list<string>}> $scope */
     public function __construct(
         public string $tenantId,
         public ?string $studentId = null,

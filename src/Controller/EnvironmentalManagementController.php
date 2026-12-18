@@ -22,6 +22,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
 
+/**
+ * @phpstan-import-type TeacherContext from TeacherEnvironmentalContext
+ * @phpstan-import-type TeacherScope from TeacherEnvironmentalContext
+ * @phpstan-import-type EvidenceScope from TeacherEnvironmentalContext
+ * @phpstan-type EnvironmentalView array{tracking_category:string,students:list<Student>,academic_groups:list<AcademicGroup>,subjects:list<Subject>,evidences:list<Evidence>,academic_scope:TeacherScope,evidence_scope:EvidenceScope}
+ */
 final class EnvironmentalManagementController extends AbstractController
 {
     private const PAGE_SIZE = 25;
@@ -42,12 +48,15 @@ final class EnvironmentalManagementController extends AbstractController
         EntityManagerInterface $entityManager
     ): Response {
         $user = $this->authenticatedUser();
-        $tenant = $user->tenant();
 
         $data = $this->teachingContext->build($entityManager, $user, new \DateTimeImmutable('today'));
         return $this->renderHistory($request, $user, $data);
     }
 
+    /**
+     * @param TeacherContext $data
+     * @param array<string,string> $submitted
+     */
     private function renderHistory(Request $request, User $user, array $data, array $submitted = [], int $status = 200): Response
     {
         $tenant = $user->tenant();
@@ -179,6 +188,10 @@ final class EnvironmentalManagementController extends AbstractController
         }
     }
 
+    /**
+     * @param TeacherContext $data
+     * @return EnvironmentalView
+     */
     private function viewData(array $data): array
     {
         return [
@@ -250,21 +263,6 @@ final class EnvironmentalManagementController extends AbstractController
             'to_value' => null === $to
                 ? ''
                 : $to->format('Y-m-d'),
-        ];
-    }
-
-    /** @return array{student_id: ?string, academic_group_id: ?string, subject_id: ?string, evidence_id: ?string, from: ?\DateTimeImmutable, to: ?\DateTimeImmutable, from_value: string, to_value: string} */
-    private function emptyEnvironmentalFilters(): array
-    {
-        return [
-            'student_id' => null,
-            'academic_group_id' => null,
-            'subject_id' => null,
-            'evidence_id' => null,
-            'from' => null,
-            'to' => null,
-            'from_value' => '',
-            'to_value' => '',
         ];
     }
 

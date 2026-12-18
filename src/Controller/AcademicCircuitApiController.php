@@ -62,7 +62,10 @@ final class AcademicCircuitApiController extends AbstractController
         ]);
     }
 
-    /** @param array<string,mixed> $row @return array<string,mixed> */
+    /**
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
     private function resource(string $assignment, array $row): array
     {
         $id = (string) $row['id'];

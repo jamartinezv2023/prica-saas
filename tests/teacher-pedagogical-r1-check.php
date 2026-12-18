@@ -31,6 +31,7 @@ $rows = [
 ];
 $rows[10]->archive();
 $repo = new class($rows) implements TrackingRecordRepository {
+    /** @param list<TrackingRecord> $rows */
     public function __construct(private array $rows) {}
     public function save(TrackingRecord $record): void { throw new LogicException('READ_ONLY'); }
     public function findById(string $tenantId, string $id): ?TrackingRecord { return null; }

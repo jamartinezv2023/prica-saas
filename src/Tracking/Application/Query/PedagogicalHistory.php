@@ -23,7 +23,11 @@ final readonly class PedagogicalHistory
                 TrackingCategory::PEDAGOGICAL_HISTORY === $record->category()
         ));
     }
-    /** Scoped projection for the teacher history; the Student360 contract stays unchanged. */
+    /**
+     * Scoped projection for the teacher history; the Student360 contract stays unchanged.
+     * @param list<string> $subjectIds
+     * @return list<TrackingRecord>
+     */
     public function forAuthorizedGroup(string $tenantId, string $studentId, string $groupId, array $subjectIds): array
     {
         $records = array_values(array_filter(
