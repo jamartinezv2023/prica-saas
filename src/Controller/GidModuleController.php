@@ -263,6 +263,7 @@ final class GidModuleController extends AbstractController {
    $participantIds=$db->fetchFirstColumn('SELECT enrollment_id FROM gid_work_participants WHERE record_id=?',[$record['id']]);
    foreach($participantIds as $eid){foreach($options as $e)if($e->id()->toRfc4122()===$eid){$record['participants'][]=$e->student()->fullName();$record['student_ids'][]=$e->student()->id()->toRfc4122();}}
    $record['participant_count']=count($participantIds);
+   if($circuit) $record['academic_evidence_valid']=AcademicCircuit::allowsEvidence($evidenceChoices,(string)($record['details']['academic_evidence']??''),$record['period_id'],$record['scope'],$participantIds);
    $record['can_edit']=isset($periods[$record['period_id']]) && count($record['student_ids'])===count($participantIds);
    if($category==='IMPROVEMENT') {
     $record['can_edit']=$record['can_edit'] && ($record['details']['plan_status']??ImprovementPlanPolicy::PLANNED)!==ImprovementPlanPolicy::COMPLETED

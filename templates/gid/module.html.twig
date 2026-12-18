@@ -99,7 +99,7 @@
 {% elseif category == 'IMPROVEMENT' and item.details.academic_source|default('') in academic_sources|keys %}
 <p><a href="{{ path('app_gid_module',{category:'ACADEMIC',assignment:assignment,focus:item.details.academic_source}) }}#record-{{ item.details.academic_source }}">Seguimiento de origen: {{ academic_sources[item.details.academic_source] }}</a></p>
 {% endif %}
-{% if category in ['ACADEMIC','IMPROVEMENT'] and item.details.academic_evidence|default('') in evidence_choices|keys %}
+{% if category in ['ACADEMIC','IMPROVEMENT'] and item.academic_evidence_valid|default(false) %}
 <p><a href="{{ path('app_evidence_show',{id:item.details.academic_evidence}) }}">Consultar evidencia asociada</a></p>
 {% endif %}
 {% if category == 'PROJECT' %}
