@@ -354,14 +354,14 @@ try {
     $revoked->deactivate();
     $em->flush();
     $verify->shutdown();
-    $browser->request('GET',$page);
-    b605Status($browser,404,'REVOKED_READ');
-    $browser->request('POST',$route,$base);
-    b605Status($browser,404,'REVOKED_WRITE');
+    $browser->request('GET', $page);
+    b605Status($browser, 404, 'REVOKED_READ');
+    $browser->request('POST', $route, $base);
+    b605Status($browser, 404, 'REVOKED_WRITE');
     $gates['REVOKED_ASSIGNMENT_BLOCKED'] = true;
-    echo json_encode($gates,JSON_THROW_ON_ERROR) . PHP_EOL;
+    echo json_encode($gates, JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
-    fwrite(STDERR,'B605_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
+    fwrite(STDERR, 'B605_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
     exit(2);
 } finally {
     $kernel->shutdown();

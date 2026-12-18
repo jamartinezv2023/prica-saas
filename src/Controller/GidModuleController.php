@@ -479,9 +479,9 @@ final class GidModuleController extends AbstractController
                 }
             }
         }
-        $response = $this->render('gid/module.html.twig',['source_context' => $sourceContext,'academic_sources' => $academicSources,'linked_plans' => $linkedPlans,'evidence_choices' => $evidenceChoices,'category' => $category,'label' => $categories[$category],'assignments' => $assignments,'assignment' => $id,'group' => $a->academicGroup()->code(),'options' => $options,'periods' => $periods,'history' => $history,'records' => $records,'fields' => $fields,'sensitive' => $sensitive,'error' => $error,'edit' => $edit,'offline_context' => $context]);
-        $response->headers->set('Cache-Control','private, no-store');
-        $response->headers->set('Referrer-Policy','no-referrer');
+        $response = $this->render('gid/module.html.twig', ['source_context' => $sourceContext,'academic_sources' => $academicSources,'linked_plans' => $linkedPlans,'evidence_choices' => $evidenceChoices,'category' => $category,'label' => $categories[$category],'assignments' => $assignments,'assignment' => $id,'group' => $a->academicGroup()->code(),'options' => $options,'periods' => $periods,'history' => $history,'records' => $records,'fields' => $fields,'sensitive' => $sensitive,'error' => $error,'edit' => $edit,'offline_context' => $context]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
         return $response;
     }
     /** @param array<string, mixed> $row */
@@ -491,6 +491,6 @@ final class GidModuleController extends AbstractController
         foreach (['id','title','description','goal','details','scope','created_at','period_id'] as $key) {
             $ordered[$key] = $row[$key] ?? null;
         }
-        return hash('sha256',json_encode($ordered,JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode($ordered, JSON_THROW_ON_ERROR));
     }
 }

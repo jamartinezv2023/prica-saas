@@ -64,6 +64,6 @@ final class SignificantExperiencePolicyTest extends TestCase
         self::assertFalse(Policy::editable(['experience_status' => 'COMPLETED']));
         self::assertFalse(Policy::editable(['experience_status' => []]));
         self::assertFalse(Policy::editable(['_history' => 'bad']));
-        self::assertFalse(Policy::editable(['_history' => array_fill(0,50,[])]));
+        self::assertFalse(Policy::editable(['_history' => array_fill(0, 50, [])]));
     }
 }

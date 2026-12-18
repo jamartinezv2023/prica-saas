@@ -83,8 +83,8 @@ final class GidPedagogicalController extends AbstractController
             }
         }
         $response = $this->render('gid/pedagogical.html.twig', ['assignment' => $aid,'student' => $sid,'studentName' => $e->student()->fullName(),'group' => $a->academicGroup()->code(),'subject' => $a->subject()->name(),'periods' => $periods,'activePeriodIds' => array_map(static fn(AcademicPeriod $p): string => $p->id()->toRfc4122(), $periods),'entries' => $entries,'error' => $error], new Response(status: $error === null ? 200 : 422));
-        $response->headers->set('Cache-Control','private, no-store');
-        $response->headers->set('Referrer-Policy','no-referrer');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
         return $response;
     }
 }

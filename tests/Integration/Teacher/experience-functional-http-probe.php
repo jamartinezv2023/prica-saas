@@ -596,43 +596,43 @@ try {
     b606Status($otherBrowser, 404, 'OTHER_TEACHER_EDIT');
     $gates['FOREIGN_ACCESS_BLOCKED'] = true;
     $otherBrowser->request('GET', $otherPage . '&record=' . $record . '&download=' . $supportId);
-    b606Status($otherBrowser,404,'OTHER_TEACHER_DOWNLOAD');
-    $otherBrowser->request('GET',$otherPage);
-    b606Status($otherBrowser,200,'OTHER_TEACHER_FORM');
-    $otherBrowser->request('POST',$route,array_replace($remove,['_token' => b606Token($otherBrowser,'form#module-entry input[name="_token"]'),'assignment' => $otherAssignment->id()->toRfc4122(),'support_id' => $supportId]));
-    b606Status($otherBrowser,404,'OTHER_TEACHER_REMOVE');
+    b606Status($otherBrowser, 404, 'OTHER_TEACHER_DOWNLOAD');
+    $otherBrowser->request('GET', $otherPage);
+    b606Status($otherBrowser, 200, 'OTHER_TEACHER_FORM');
+    $otherBrowser->request('POST', $route, array_replace($remove, ['_token' => b606Token($otherBrowser, 'form#module-entry input[name="_token"]'),'assignment' => $otherAssignment->id()->toRfc4122(),'support_id' => $supportId]));
+    b606Status($otherBrowser, 404, 'OTHER_TEACHER_REMOVE');
     $gates['SUPPORT_CONTEXT_ISOLATED'] = true;
-    $otherBrowser->request('GET',$page . '&offline_context=1');
-    b606Status($otherBrowser,404,'OFFLINE_OTHER_HANDSHAKE');
-    $otherBrowser->request('GET',$otherPage . '&offline_context=1');
-    b606Status($otherBrowser,200,'OFFLINE_OTHER_OWN_HANDSHAKE');
-    $otherHandshake = json_decode(b606Html($otherBrowser),true,512,JSON_THROW_ON_ERROR);
-    $otherBrowser->request('POST',$route,array_replace($offlineCreate,['_token' => (string) $otherHandshake['token'],'assignment' => $otherAssignment->id()->toRfc4122()]));
-    b606Status($otherBrowser,403,'OFFLINE_OTHER_REPLAY');
+    $otherBrowser->request('GET', $page . '&offline_context=1');
+    b606Status($otherBrowser, 404, 'OFFLINE_OTHER_HANDSHAKE');
+    $otherBrowser->request('GET', $otherPage . '&offline_context=1');
+    b606Status($otherBrowser, 200, 'OFFLINE_OTHER_OWN_HANDSHAKE');
+    $otherHandshake = json_decode(b606Html($otherBrowser), true, 512, JSON_THROW_ON_ERROR);
+    $otherBrowser->request('POST', $route, array_replace($offlineCreate, ['_token' => (string) $otherHandshake['token'],'assignment' => $otherAssignment->id()->toRfc4122()]));
+    b606Status($otherBrowser, 403, 'OFFLINE_OTHER_REPLAY');
     $gates['OFFLINE_SESSION_ISOLATION'] = true;
 
 
-    $verify = new Kernel('test',false);
+    $verify = new Kernel('test', false);
     $em = b606Manager($verify);
-    $revoked = $em->find(TeachingAssignment::class,Uuid::fromString($assignmentId));
+    $revoked = $em->find(TeachingAssignment::class, Uuid::fromString($assignmentId));
     if (!$revoked instanceof TeachingAssignment) {
         throw new RuntimeException('ASSIGNMENT_MISSING');
     }
     $revoked->deactivate();
     $em->flush();
     $verify->shutdown();
-    $browser->request('GET',$page);
-    b606Status($browser,404,'REVOKED_READ');
-    $browser->request('POST',$route,$base);
-    b606Status($browser,404,'REVOKED_WRITE');
-    $browser->request('GET',$download);
-    b606Status($browser,404,'REVOKED_SUPPORT_DOWNLOAD');
-    $browser->request('GET',$page . '&offline_context=1');
-    b606Status($browser,404,'OFFLINE_REVOKED_CONTEXT');
-    $browser->request('POST',$route,$offlineCreate);
-    b606Status($browser,404,'OFFLINE_REVOKED_REPLAY');
+    $browser->request('GET', $page);
+    b606Status($browser, 404, 'REVOKED_READ');
+    $browser->request('POST', $route, $base);
+    b606Status($browser, 404, 'REVOKED_WRITE');
+    $browser->request('GET', $download);
+    b606Status($browser, 404, 'REVOKED_SUPPORT_DOWNLOAD');
+    $browser->request('GET', $page . '&offline_context=1');
+    b606Status($browser, 404, 'OFFLINE_REVOKED_CONTEXT');
+    $browser->request('POST', $route, $offlineCreate);
+    b606Status($browser, 404, 'OFFLINE_REVOKED_REPLAY');
     $gates['REVOKED_ASSIGNMENT_BLOCKED'] = true;
-    echo json_encode($gates,JSON_THROW_ON_ERROR) . PHP_EOL;
+    echo json_encode($gates, JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
     fwrite(STDERR,'B606_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
     exit(2);

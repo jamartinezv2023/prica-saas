@@ -49,7 +49,7 @@ final class TransversalProjectPolicyTest extends TestCase
         self::assertFalse(Policy::validSchedule('2026-02-30', '2026-04-30', $start, $end));
         self::assertFalse(Policy::validSchedule('2026-03-01', '2026-02-01', $start, $end));
         self::assertFalse(Policy::validSchedule('2026-01-31', '2026-04-30', $start, $end));
-        self::assertFalse(Policy::validSchedule('2026-02-01','2026-05-01',$start,$end));
-        self::assertFalse(Policy::validSchedule('2026-2-01','2026-04-30',$start,$end));
+        self::assertFalse(Policy::validSchedule('2026-02-01', '2026-05-01', $start, $end));
+        self::assertFalse(Policy::validSchedule('2026-2-01', '2026-04-30', $start, $end));
     }
 }

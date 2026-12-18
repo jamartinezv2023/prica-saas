@@ -56,6 +56,6 @@ final class ExperienceOfflineReceiptServiceTest extends TestCase
     public function testClosureAndInvalidSupportCannotReachDatabase(): void
     {
         $this->rejection(['experience_status' => 'COMPLETED'], 422, 'CLOSURE_REQUIRES_ONLINE');
-        $this->rejection(['action' => 'attach'],422,'INVALID_SUPPORT');
+        $this->rejection(['action' => 'attach'], 422, 'INVALID_SUPPORT');
     }
 }

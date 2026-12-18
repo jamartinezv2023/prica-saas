@@ -406,16 +406,16 @@ try {
     $browser->request('POST', '/gid/pedagogical', $base);
     b603Status($browser, 404, 'REVOKED_INDIVIDUAL_WRITE');
     $browser->request('POST', '/gid/collective', $batch);
-    b603Status($browser,404,'REVOKED_COLLECTIVE_WRITE');
+    b603Status($browser, 404, 'REVOKED_COLLECTIVE_WRITE');
     $browser->request('GET', $historyUrl, ['group_id' => $groupId,'student_id' => $studentId]);
     b603Status($browser, 404, 'R6_HISTORY_REVOKED_ASSIGNMENT');
     $gates['R6_HISTORY_REVOCATION'] = true;
     $gates['REVOKED_ASSIGNMENT_BLOCKED'] = true;
     $gates['SYNTHETIC_DATA_ONLY'] = true;
     $gates['EPHEMERAL_DATABASE_CONFIRMED'] = true;
-    echo json_encode($gates,JSON_THROW_ON_ERROR) . PHP_EOL;
+    echo json_encode($gates, JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
-    fwrite(STDERR,'B603_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
+    fwrite(STDERR, 'B603_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
     exit(2);
 } finally {
     $kernel->shutdown();

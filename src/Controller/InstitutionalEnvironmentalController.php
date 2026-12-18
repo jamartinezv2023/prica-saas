@@ -164,9 +164,9 @@ final class InstitutionalEnvironmentalController extends AbstractController
             return new Response('Integridad inválida', 409);
         }
         $response = new BinaryFileResponse($path);
-        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT,$f['original_name'],'support.bin');
-        $response->headers->set('Cache-Control','private, no-store');
-        $response->headers->set('X-Content-Type-Options','nosniff');
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $f['original_name'], 'support.bin');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
         return $response;
     }
 }

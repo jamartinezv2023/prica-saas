@@ -40,6 +40,6 @@ final class AcademicCircuitTest extends TestCase
         self::assertFalse(AcademicCircuit::allowsEvidence($choices, 'individual', '1', 'group', []));
         self::assertFalse(AcademicCircuit::allowsEvidence($choices, 'group', '2', 'group', []));
         self::assertTrue(AcademicCircuit::allowsEvidence($choices, 'group', '1', 'group', []));
-        self::assertFalse(AcademicCircuit::allowsEvidence($choices,'forged','1','group',[]));
+        self::assertFalse(AcademicCircuit::allowsEvidence($choices, 'forged', '1', 'group', []));
     }
 }

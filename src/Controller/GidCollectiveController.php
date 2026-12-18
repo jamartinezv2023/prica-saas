@@ -91,8 +91,8 @@ final class GidCollectiveController extends AbstractController
             }
         }
         $response = $this->render('gid/collective.html.twig', ['assignment' => $id,'group' => $a->academicGroup()->code(),'subject' => $a->subject()->name(),'options' => $options,'periods' => $periods,'error' => $error], new Response(status: $error === null ? 200 : 422));
-        $response->headers->set('Cache-Control','private, no-store');
-        $response->headers->set('Referrer-Policy','no-referrer');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
         return $response;
     }
 }

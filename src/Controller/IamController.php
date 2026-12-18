@@ -128,7 +128,7 @@ final class IamController extends AbstractController
             $rows[] = ['id' => $user->id()->toRfc4122(),'email' => $user->email(),'status' => $user->status(),'roles' => $user->getRoles(),'editable' => $this->manageable($user) && !$user->id()->equals($actor->id())];
         }
         $response = $this->render('iam/users.html.twig', ['rows' => $rows,'q' => $q]);
-        $response->headers->set('Cache-Control','no-store, private');
+        $response->headers->set('Cache-Control', 'no-store, private');
         return $response;
     }
 }

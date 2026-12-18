@@ -479,8 +479,8 @@ final class PlatformController extends AbstractController
         $v = $this->n($v);
         if (null === $v) {
             return null;
-        }if (str_contains($v,'..') || preg_match('/^(https?:|data:|javascript:)/i',$v)) {
+        }if (str_contains($v, '..') || preg_match('/^(https?:|data:|javascript:)/i', $v)) {
             throw new \InvalidArgumentException('Ruta no permitida');
-        }return '/' . ltrim($v,'/');
+        }return '/' . ltrim($v, '/');
     }
 }
