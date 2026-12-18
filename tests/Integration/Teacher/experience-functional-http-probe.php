@@ -634,7 +634,7 @@ try {
     $gates['REVOKED_ASSIGNMENT_BLOCKED'] = true;
     echo json_encode($gates, JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
-    fwrite(STDERR,'B606_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
+    fwrite(STDERR, 'B606_PROBE_ERROR=' . $error->getMessage() . PHP_EOL);
     exit(2);
 } finally {
     $kernel->shutdown();
