@@ -140,6 +140,8 @@ final class BootstrapAdminLifecycleTest extends TestCase
         self::assertSame(Command::SUCCESS, $this->runBootstrap($tester, 'Renamed school'));
         self::assertSame(['begin', 'flush', 'commit', 'begin', 'flush', 'commit'], $this->events);
         self::assertCount(4, $this->persisted);
+        self::assertInstanceOf(User::class, $this->user);
+        self::assertInstanceOf(Tenant::class, $this->tenant);
         self::assertSame($id, $this->user->id());
         self::assertSame('Renamed school', $this->tenant->name());
         self::assertCount(1, $this->user->roleAssignments());
