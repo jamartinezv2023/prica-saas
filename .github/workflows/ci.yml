@@ -92,6 +92,42 @@ jobs:
         if: ${{ always() }}
         run: composer audit --locked
 
+  dependency-candidate:
+    name: Resolver dependencias vulnerables (candidato revisable)
+    if: ${{ github.event_name == 'pull_request' && github.head_ref == 'feat/r6-b6-academic-circuit-20261218' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: mbstring, intl, pdo_mysql, zip, curl, fileinfo, gd
+
+      - name: Resolver únicamente familia Symfony y dependencias necesarias
+        run: |
+          composer update 'symfony/*' --with-all-dependencies --no-install --no-scripts --no-plugins --no-interaction --prefer-dist
+          git diff --exit-code -- composer.json symfony.lock
+          composer validate --no-check-publish
+          mkdir -p var/dependency-candidate
+          cp composer.lock var/dependency-candidate/composer.lock
+          sha256sum composer.lock > var/dependency-candidate/SHA256SUMS
+          git rev-parse HEAD > var/dependency-candidate/base-commit.txt
+          composer audit --locked --no-interaction --format=json > var/dependency-candidate/audit.json
+
+      - name: Publicar candidato para revision, sin commit ni despliegue
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prica-dependency-candidate
+          path: var/dependency-candidate/
+          if-no-files-found: warn
+          retention-days: 14
+
   integration:
     name: MariaDB integration (isolated leases)
     runs-on: ubuntu-latest
