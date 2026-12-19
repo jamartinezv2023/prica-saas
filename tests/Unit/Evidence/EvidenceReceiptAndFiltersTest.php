@@ -84,7 +84,7 @@ final class EvidenceReceiptAndFiltersTest extends TestCase
 
                 return [];
             });
-            $repo->method('findOneBy')->willReturnCallback(function (array $criteria) use ($class): ?TenantBranding {
+            $repo->method('findOneBy')->willReturnCallback(function (array $criteria) use ($class): TenantBranding {
                 self::assertSame(TenantBranding::class, $class);
                 self::assertSame($this->tenant, $criteria['tenant']);
 
