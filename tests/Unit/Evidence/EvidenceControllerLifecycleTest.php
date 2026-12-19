@@ -17,6 +17,7 @@ use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -187,6 +188,7 @@ final class EvidenceControllerLifecycleTest extends TestCase
         }, $this->records(AuditEvent::class));
     }
 
+    /** @return EntityRepository<object> */
     private function repository(string $class): EntityRepository
     {
         $repo = $this->createMock(EntityRepository::class);
@@ -267,10 +269,12 @@ final class EvidenceControllerLifecycleTest extends TestCase
         self::assertSame([$this->commits, $this->rollbacks], [1, 0]);
         self::assertSame('evidence/show.html.twig', $controller->show($id, $em)->getContent());
         $download = $controller->downloadSupport($id, $file->id()->toRfc4122(), $this->request(), $em, $this->storage);
+        self::assertInstanceOf(BinaryFileResponse::class, $download);
         self::assertSame('nosniff', $download->headers->get('X-Content-Type-Options'));
         self::assertStringContainsString('attachment', (string) $download->headers->get('Content-Disposition'));
         self::assertSame($bytes, file_get_contents($download->getFile()->getPathname()));
         $preview = $controller->previewSupport($id, $file->id()->toRfc4122(), $em, $this->storage);
+        self::assertInstanceOf(BinaryFileResponse::class, $preview);
         self::assertStringContainsString('inline', (string) $preview->headers->get('Content-Disposition'));
         self::assertSame("default-src 'none'; sandbox", $preview->headers->get('Content-Security-Policy'));
         self::assertTrue($preview->headers->hasCacheControlDirective('no-store'));
