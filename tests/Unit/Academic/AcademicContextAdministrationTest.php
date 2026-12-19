@@ -155,22 +155,23 @@ final class AcademicContextAdministrationTest extends TestCase
         return $em;
     }
 
-    /**
-     * @return list<object>
-     * @phpstan-impure
-     */
-    private function newlyPersisted(): array
+    private function assertPersistedCount(int $count): void
     {
-        return $this->new;
+        self::assertCount($count, $this->new);
     }
 
-    /**
-     * @return list<object>
-     * @phpstan-impure
-     */
-    private function deleted(): array
+    private function persistedEntity(int $index): object
     {
-        return $this->removed;
+        $entity = $this->new[$index] ?? null;
+        self::assertNotNull($entity);
+
+        return $entity;
+    }
+
+    /** @param list<object> $expected */
+    private function assertRemovedEntities(array $expected): void
+    {
+        self::assertSame($expected, $this->removed);
     }
 
     /** @return array<string,string> */
@@ -198,9 +199,9 @@ final class AcademicContextAdministrationTest extends TestCase
             self::assertSame(302, $response->getStatusCode());
             self::assertNotEmpty($this->session->getFlashBag()->get('error'));
         }
-        self::assertSame([], $this->newlyPersisted());
+        $this->assertPersistedCount(0);
         $controller->create($this->request($this->groupForm()), $em);
-        $group = $this->newlyPersisted()[0];
+        $group = $this->persistedEntity(0);
         self::assertInstanceOf(AcademicGroup::class, $group);
         self::assertSame('10-2', $group->code());
         $id = $group->id()->toRfc4122();
@@ -213,14 +214,14 @@ final class AcademicContextAdministrationTest extends TestCase
         $delete = ['_token' => 'academic_group_delete_' . $id];
         $this->enrollments = 1;
         $controller->delete($id, $this->request($delete), $em);
-        self::assertSame([], $this->deleted());
+        $this->assertRemovedEntities([]);
         $this->enrollments = 0;
         $this->assignments = 1;
         $controller->delete($id, $this->request($delete), $em);
-        self::assertSame([], $this->deleted());
+        $this->assertRemovedEntities([]);
         $this->assignments = 0;
         $controller->delete($id, $this->request($delete), $em);
-        self::assertSame([$group], $this->deleted());
+        $this->assertRemovedEntities([$group]);
         self::assertSame(4, $this->flushes);
     }
 
@@ -256,14 +257,14 @@ final class AcademicContextAdministrationTest extends TestCase
             $controller->import($id, $this->request($params, $upload), $em, $importer, $guard);
             self::assertNotEmpty($this->session->getFlashBag()->get('error'));
         }
-        self::assertSame([], $this->newlyPersisted());
+        $this->assertPersistedCount(0);
         self::assertSame(0, $this->flushes);
         $response = $controller->import($id, $this->request($token + ['mode' => 'confirm', 'confirmed' => '1'], $file), $em, $importer, $guard);
         self::assertSame(302, $response->getStatusCode());
         self::assertStringContainsString($id, (string) $response->headers->get('Location'));
-        self::assertCount(2, $this->newlyPersisted());
-        self::assertInstanceOf(Student::class, $this->newlyPersisted()[0]);
-        $enrollment = $this->newlyPersisted()[1];
+        $this->assertPersistedCount(2);
+        self::assertInstanceOf(Student::class, $this->persistedEntity(0));
+        $enrollment = $this->persistedEntity(1);
         self::assertInstanceOf(Enrollment::class, $enrollment);
         self::assertSame($this->group, $enrollment->academicGroup());
         self::assertFalse($this->session->has($key));
@@ -290,9 +291,9 @@ final class AcademicContextAdministrationTest extends TestCase
             self::assertSame(200, $controller->create($this->request(array_replace($form, $invalid)), $em)->getStatusCode());
             self::assertNotEmpty($this->session->getFlashBag()->get('error'));
         }
-        self::assertSame([], $this->newlyPersisted());
+        $this->assertPersistedCount(0);
         self::assertSame(302, $controller->create($this->request($form), $em)->getStatusCode());
-        $assignment = $this->newlyPersisted()[0];
+        $assignment = $this->persistedEntity(0);
         self::assertInstanceOf(TeachingAssignment::class, $assignment);
         $id = $assignment->id()->toRfc4122();
         self::assertSame('teaching_assignment/form.html.twig', $controller->edit($id, $this->request([], null, 'GET'), $em)->getContent());
@@ -307,7 +308,7 @@ final class AcademicContextAdministrationTest extends TestCase
         $controller->status($id, $this->request($status + ['action' => 'deactivate']), $em);
         self::assertFalse($assignment->isActive());
         self::assertSame(4, $this->flushes);
-        self::assertSame([], $this->deleted());
+        $this->assertRemovedEntities([]);
     }
 
     public function testUnknownGroupIsNotAccessible(): void
