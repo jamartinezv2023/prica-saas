@@ -48,7 +48,7 @@ final class InstitutionalEnvironmentalLifecycleTest extends TestCase
         $this->campus = new Campus($this->tenant, new Institution($this->tenant, 'Synthetic institution'), 'Campus');
         $this->actor = new User($this->tenant, 'administrator@example.test', 'synthetic-hash');
         $this->root = sys_get_temp_dir() . '/prica-environment-' . bin2hex(random_bytes(12));
-        self::assertTrue(mkdir($this->root, 0700));
+        self::assertTrue(mkdir($this->root, 0o700));
         $this->storage = new EvidenceSupportStorage($this->root, 1024, 4096, ['text/plain' => ['txt']], []);
         $this->configure(true);
     }
