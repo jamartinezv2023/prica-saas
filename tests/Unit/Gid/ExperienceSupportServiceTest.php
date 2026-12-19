@@ -78,8 +78,10 @@ final class ExperienceSupportServiceTest extends TestCase
         $db->expects(self::exactly(2))->method('fetchAllAssociative')
             ->willReturnOnConsecutiveCalls([$row], array_fill(0, ExperienceSupportService::MAX_FILES, $row));
         $db->expects(self::never())->method('insert');
-        self::assertSame(422, $this->service->attach($db, self::RECORD, self::AUTHOR, $upload));
-        self::assertSame(422, $this->service->attach($db, self::RECORD, self::AUTHOR, $upload));
+        self::assertSame([422, 422], [
+            $this->service->attach($db, self::RECORD, self::AUTHOR, $upload),
+            $this->service->attach($db, self::RECORD, self::AUTHOR, $upload),
+        ]);
     }
 
     public function testRemoveIsScopedToParentAndOnlyActiveRows(): void
