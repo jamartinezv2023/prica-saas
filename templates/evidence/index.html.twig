@@ -1,0 +1,345 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Evidencias | PRICA{% endblock %}
+
+{% block body %}
+<section class="container-fluid py-4">
+    <div class="d-flex flex-column flex-lg-row
+                justify-content-between align-items-lg-center
+                gap-3 mb-4">
+        <div>
+            <p class="text-uppercase fw-semibold small mb-2">
+                Seguimiento integral
+            </p>
+            <h1 class="display-6 fw-bold mb-2">Evidencias</h1>
+            <p class="text-secondary mb-0">
+                Consulta, filtrado y reporte institucional de evidencias.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('app_evidences_export_csv', filters|merge({format: 'xlsx'})) }}" class="btn btn-outline-success">Exportar Excel</a>
+            <a href="{{ path('app_evidences_export_csv', filters) }}"
+               class="btn btn-outline-success">
+                <i class="bi bi-filetype-csv me-2" aria-hidden="true"></i>
+                Exportar CSV
+            </a>
+            <a href="{{ path('app_evidences_report_pdf', filters) }}"
+               class="btn btn-outline-danger"
+               target="_blank" rel="noopener">
+                <i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
+                Reporte PDF
+            </a>
+            <a href="{{ path('app_evidence_new') }}"
+               class="btn btn-primary">
+                <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>
+                Nueva evidencia
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <form method="get" action="{{ path('app_evidences') }}">
+                <div class="row g-3">
+                    <div class="col-12 col-xl-4">
+                        <label for="evidence-q" class="form-label fw-semibold">
+                            Buscar
+                        </label>
+                        <input id="evidence-q" name="q" type="search"
+                               class="form-control"
+                               maxlength="180"
+                               value="{{ filters.q }}"
+                               placeholder="Título o descripción">
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-campus" class="form-label fw-semibold">
+                            Sede
+                        </label>
+                        <select id="evidence-campus" name="campus"
+                                class="form-select">
+                            <option value="">Todas</option>
+                            {% for campus in filterOptions.campuses %}
+                                <option value="{{ campus.id }}"
+                                    {{ filters.campus == campus.id ? 'selected' : '' }}>
+                                    {{ campus.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-area" class="form-label fw-semibold">
+                            Área
+                        </label>
+                        <select id="evidence-area" name="area"
+                                class="form-select">
+                            <option value="">Todas</option>
+                            {% for area in filterOptions.areas %}
+                                <option value="{{ area.id }}"
+                                    {{ filters.area == area.id ? 'selected' : '' }}>
+                                    {{ area.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-period" class="form-label fw-semibold">
+                            Período
+                        </label>
+                        <select id="evidence-period" name="period"
+                                class="form-select">
+                            <option value="">Todos</option>
+                            {% for period in filterOptions.periods %}
+                                <option value="{{ period.id }}"
+                                    {{ filters.period == period.id ? 'selected' : '' }}>
+                                    {{ period.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-stage" class="form-label fw-semibold">
+                            Nivel educativo
+                        </label>
+                        <select id="evidence-stage" name="stage" class="form-select">
+                            <option value="">Todos</option>
+                            {% for stage in filterOptions.stages %}
+                                <option value="{{ stage.value }}"
+                                    {{ filters.stage == stage.value ? 'selected' : '' }}>
+                                    {{ stage.label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-grade" class="form-label fw-semibold">Grado</label>
+                        <select id="evidence-grade" name="grade" class="form-select">
+                            <option value="">Todos</option>
+                            {% for grade in filterOptions.grades %}
+                                <option value="{{ grade.id }}"
+                                    {{ filters.grade == (grade.id ~ '') ? 'selected' : '' }}>
+                                    {{ grade.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-group" class="form-label fw-semibold">Grupo</label>
+                        <select id="evidence-group" name="group" class="form-select">
+                            <option value="">Todos</option>
+                            {% for group in filterOptions.groups %}
+                                <option value="{{ group.id }}"
+                                    {{ filters.group == (group.id ~ '') ? 'selected' : '' }}>
+                                    {{ group.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-student" class="form-label fw-semibold">
+                            Estudiante
+                        </label>
+                        <select id="evidence-student" name="student" class="form-select">
+                            <option value="">Todos</option>
+                            {% for student in filterOptions.students %}
+                                <option value="{{ student.id }}"
+                                    {{ filters.student == (student.id ~ '') ? 'selected' : '' }}>
+                                    {{ student.fullName }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-subject" class="form-label fw-semibold">Asignatura</label>
+                        <select id="evidence-subject" name="subject" class="form-select">
+                            <option value="">Todas</option>
+                            {% for subject in filterOptions.subjects %}
+                                <option value="{{ subject.id }}"
+                                    {{ filters.subject == (subject.id ~ '') ? 'selected' : '' }}>
+                                    {{ subject.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-status" class="form-label fw-semibold">
+                            Estado
+                        </label>
+                        <select id="evidence-status" name="status"
+                                class="form-select">
+                            <option value="">Todos</option>
+                            {% for status in filterOptions.statuses %}
+                                <option value="{{ status }}"
+                                    {{ filters.status == status ? 'selected' : '' }}>
+                                    {{ status }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-visibility"
+                               class="form-label fw-semibold">
+                            Visibilidad
+                        </label>
+                        <select id="evidence-visibility" name="visibility"
+                                class="form-select">
+                            <option value="">Todas</option>
+                            {% for visibility in filterOptions.visibilities %}
+                                <option value="{{ visibility }}"
+                                    {{ filters.visibility == visibility ? 'selected' : '' }}>
+                                    {{ visibility }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-from" class="form-label fw-semibold">
+                            Desde
+                        </label>
+                        <input id="evidence-from" name="from" type="date"
+                               class="form-control" value="{{ filters.from }}">
+                    </div>
+
+                    <div class="col-md-6 col-xl-2">
+                        <label for="evidence-to" class="form-label fw-semibold">
+                            Hasta
+                        </label>
+                        <input id="evidence-to" name="to" type="date"
+                               class="form-control" value="{{ filters.to }}">
+                    </div>
+
+                    <div class="col-12 col-xl-6 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-funnel me-2" aria-hidden="true"></i>
+                            Aplicar filtros
+                        </button>
+                        <a href="{{ path('app_evidences') }}"
+                           class="btn btn-outline-secondary">
+                            Limpiar
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-secondary small">Resultados</div>
+                    <div class="fs-2 fw-bold">{{ summary.total }}</div>
+                </div>
+            </div>
+        </div>
+        {% for status, count in summary.byStatus %}
+            {% if count > 0 %}
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="text-secondary small">{{ status }}</div>
+                            <div class="fs-2 fw-bold">{{ count }}</div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <section class="card border-0 shadow-sm mb-4" aria-labelledby="ev-chart-title">
+        <div class="card-body">
+            <h2 id="ev-chart-title" class="h5">Distribución por estado</h2>
+            {% for status, count in summary.byStatus %}
+                <label for="ev-meter-{{ loop.index }}">{{ status }}: {{ count }}</label>
+                <meter id="ev-meter-{{ loop.index }}" class="w-100" min="0" max="{{ max(1, summary.total) }}" value="{{ count }}">{{ count }}</meter>
+            {% endfor %}
+        </div>
+    </section>
+    <section id="e3-analytics" data-e4-analytics="true" aria-label="Indicadores por contexto" class="row g-3 mb-4">
+        {% for label, values in {'Sede':summary.byCampus,'Área':summary.byArea,'Período':summary.byPeriod,'Autor':summary.byAuthor,'Fecha':summary.byDate,'Visibilidad':summary.byVisibility} %}
+        <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="h5">{{ label }}</h2>
+        {% for name, amount in values %}<p class="mb-1 text-break">{{ name }}: {{ amount }}</p><meter class="w-100" aria-label="{{ label }}: {{ name }}" min="0" max="{{ max(1, summary.total) }}" value="{{ amount }}">{{ amount }}</meter>{% else %}<p>Sin resultados</p>{% endfor %}
+        </div></div></div>{% endfor %}
+    </section>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            {% if evidences is empty %}
+                <div class="text-center py-5 px-3">
+                    <div class="fs-1 mb-3">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                    </div>
+                    <h2 class="h5 fw-bold">No hay resultados</h2>
+                    <p class="text-secondary mb-4">
+                        No existen evidencias que coincidan con los filtros.
+                    </p>
+                    <a href="{{ path('app_evidences') }}"
+                       class="btn btn-outline-secondary">
+                        Limpiar filtros
+                    </a>
+                </div>
+            {% else %}
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de evidencias desplazable">
+                    <table class="table table-hover align-middle mb-0"><caption class="visually-hidden">Evidencias filtradas</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Título</th>
+                                <th scope="col">Sede</th>
+                                <th scope="col">Área</th>
+                                <th scope="col">Período</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Visibilidad</th>
+                                <th scope="col">
+                                    <span class="visually-hidden">Acciones</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for evidence in evidences %}
+                            <tr>
+                                <td>{{ evidence.evidenceDate|date('d/m/Y') }}</td>
+                                <td class="fw-semibold">{{ evidence.title }}</td>
+                                <td>{{ evidence.campus.name }}</td>
+                                <td>{{ evidence.area.name }}</td>
+                                <td>{{ evidence.academicPeriod.name }}</td>
+                                <td>
+                                    <span class="badge text-bg-light">
+                                        {{ evidence.status }}
+                                    </span>
+                                </td>
+                                <td>{{ evidence.visibility }}</td>
+                                <td class="text-end">
+                                    <a href="{{ path(
+                                        'app_evidence_show',
+                                        {'id': evidence.id}
+                                    ) }}"
+                                       class="btn btn-sm btn-outline-secondary" aria-label="Ver {{ evidence.title }}">
+                                        Ver
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <nav aria-label="Paginación de evidencias" class="d-flex gap-3 align-items-center mt-3">
+        {% if page > 1 %}<a class="btn btn-outline-secondary" href="{{ path('app_evidences', filters|merge({page: page - 1})) }}">Anterior</a>{% endif %}
+        <span>Página {{ page }} de {{ pages }}</span>
+        {% if page < pages %}<a class="btn btn-outline-secondary" href="{{ path('app_evidences', filters|merge({page: page + 1})) }}">Siguiente</a>{% endif %}
+    </nav>
+</section>
+{% endblock %}

@@ -18,24 +18,19 @@ final class IntegrationDatabaseContext
     public static function start(
         string $prefix = 'prica_integration'
     ): self {
-        $credentials = TestDatabaseCredentials::generate(
-            $prefix
-        );
-
-        $databaseEnvironment = MariaDBTestEnvironment::start(
-            $credentials->database(),
-            $credentials->username(),
-            $credentials->password()
-        );
+        $databaseEnvironment = MariaDBTestEnvironment::start($prefix);
 
         try {
+            $credentials = TestDatabaseCredentials::fromConnection($databaseEnvironment->connection());
             $symfonyEnvironment = new SymfonyTestEnvironment(
                 $databaseEnvironment->connection()
             );
 
             $symfony = new SymfonyCommandRunner(
                 new CommandRunner(),
-                $symfonyEnvironment
+                $symfonyEnvironment,
+                $databaseEnvironment,
+                $databaseEnvironment->connection()
             );
 
             return new self(
@@ -74,6 +69,15 @@ final class IntegrationDatabaseContext
     public function symfony(): SymfonyCommandRunner
     {
         return $this->symfony;
+    }
+
+    public function executor(): GuardedIntegrationProcessExecutor
+    {
+        return new GuardedIntegrationProcessExecutor(
+            new CommandRunner(),
+            $this->databaseEnvironment,
+            $this->connection()
+        );
     }
 
     public function migrate(): void

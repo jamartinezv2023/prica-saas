@@ -1,0 +1,743 @@
+/*
+ * PRICA Modern Bootstrap App Shell
+ * Cycle: R5-R4-B
+ *
+ * Namespaced shell layer.
+ * Existing page-specific CSS remains available from prica.css.
+ */
+
+/* =========================================================
+   SHELL TOKENS
+   ========================================================= */
+
+:root {
+    --prica-shell-topbar-height: 4.5rem;
+    --prica-shell-sidebar-width: 17.5rem;
+
+    --prica-shell-bg: #f4f7fb;
+    --prica-shell-sidebar-bg: #ffffff;
+
+    --prica-shell-border: rgba(148, 163, 184, 0.24);
+
+    --prica-shell-text: #172033;
+    --prica-shell-muted: #64748b;
+
+    --prica-shell-hover: #f1f5f9;
+    --prica-shell-active: #e6f7f5;
+    --prica-shell-active-text: #0f766e;
+
+    --prica-shell-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.05),
+        0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+/* =========================================================
+   DOCUMENT
+   ========================================================= */
+
+body.prica-authenticated {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--prica-shell-bg);
+    color: var(--prica-shell-text);
+}
+
+body.prica-public {
+    margin: 0;
+}
+
+.prica-shell-skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 2000;
+
+    transform: translateY(-180%);
+
+    padding: 0.65rem 1rem;
+
+    border-radius: 0.75rem;
+
+    background: #0f172a;
+    color: #ffffff;
+
+    font-weight: 700;
+    text-decoration: none;
+
+    transition: transform 160ms ease;
+}
+
+.prica-shell-skip-link:focus {
+    transform: translateY(0);
+    color: #ffffff;
+}
+
+/* =========================================================
+   BRAND
+   ========================================================= */
+
+.prica-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    flex: 0 0 auto;
+
+    color: var(--prica-shell-text);
+    text-decoration: none;
+}
+
+.prica-brand:hover {
+    color: var(--prica-shell-text);
+}
+
+.prica-brand__mark {
+    display: inline-grid;
+    place-items: center;
+
+    width: 2.5rem;
+    height: 2.5rem;
+
+    border-radius: 0.8rem;
+
+    background:
+        linear-gradient(
+            135deg,
+            #0f766e 0%,
+            #0e7490 48%,
+            #2563eb 100%
+        );
+
+    color: #ffffff;
+
+    font-size: 1.15rem;
+    font-weight: 800;
+
+    box-shadow:
+        0 8px 18px rgba(37, 99, 235, 0.16);
+}
+
+.prica-brand__copy {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+
+    line-height: 1.1;
+}
+
+.prica-brand__copy strong {
+    color: #0f172a;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+}
+
+.prica-brand__copy small {
+    margin-top: 0.2rem;
+
+    color: var(--prica-shell-muted);
+
+    font-size: 0.72rem;
+}
+
+/* =========================================================
+   AUTH TOPBAR
+   ========================================================= */
+
+.prica-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1035;
+
+    min-height: var(--prica-shell-topbar-height);
+
+    border-bottom: 1px solid var(--prica-shell-border);
+
+    background:
+        rgba(255, 255, 255, 0.94);
+
+    box-shadow:
+        0 1px 8px rgba(15, 23, 42, 0.035);
+
+    backdrop-filter: blur(14px);
+}
+
+.prica-topbar__inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    min-height: var(--prica-shell-topbar-height);
+
+    padding: 0.75rem 1.25rem;
+}
+
+.prica-mobile-menu {
+    display: inline-grid;
+    place-items: center;
+
+    width: 2.6rem;
+    height: 2.6rem;
+
+    padding: 0;
+
+    border: 1px solid var(--prica-shell-border);
+    border-radius: 0.75rem;
+
+    background: #ffffff;
+    color: #334155;
+
+    font-size: 1.25rem;
+}
+
+.prica-topbar__context {
+    align-items: center;
+
+    min-width: 0;
+    margin-left: 1rem;
+
+    padding-left: 1.25rem;
+
+    border-left: 1px solid var(--prica-shell-border);
+}
+
+.prica-topbar__context-label {
+    overflow: hidden;
+
+    color: var(--prica-shell-muted);
+
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.prica-topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    margin-left: auto;
+}
+
+.prica-topbar__icon-button {
+    display: inline-grid;
+    place-items: center;
+
+    width: 2.6rem;
+    height: 2.6rem;
+
+    padding: 0;
+
+    border: 1px solid var(--prica-shell-border);
+    border-radius: 0.75rem;
+
+    background: #ffffff;
+    color: #475569;
+}
+
+.prica-topbar__icon-button:hover {
+    border-color: #cbd5e1;
+
+    background: #f8fafc;
+    color: #0f766e;
+}
+
+.prica-user-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+
+    min-height: 2.6rem;
+
+    padding: 0.3rem 0.7rem 0.3rem 0.35rem;
+
+    border: 1px solid var(--prica-shell-border);
+    border-radius: 0.8rem;
+
+    background: #ffffff;
+    color: #334155;
+
+    font-weight: 650;
+}
+
+.prica-user-button:hover,
+.prica-user-button.show {
+    border-color: #cbd5e1;
+
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.prica-user-button__avatar {
+    display: inline-grid;
+    place-items: center;
+
+    width: 2rem;
+    height: 2rem;
+
+    border-radius: 0.65rem;
+
+    background: #e6f7f5;
+    color: #0f766e;
+}
+
+.prica-user-menu {
+    min-width: 13rem;
+
+    padding: 0.5rem;
+
+    border: 1px solid var(--prica-shell-border);
+    border-radius: 0.85rem;
+
+    box-shadow: var(--prica-shell-shadow);
+}
+
+.prica-user-menu .dropdown-item {
+    border-radius: 0.55rem;
+}
+
+/* =========================================================
+   WORKSPACE
+   ========================================================= */
+
+.prica-workspace {
+    display: flex;
+
+    min-height:
+        calc(
+            100vh -
+            var(--prica-shell-topbar-height)
+        );
+}
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+
+.prica-sidebar {
+    --bs-offcanvas-width: var(--prica-shell-sidebar-width);
+
+    flex: 0 0 var(--prica-shell-sidebar-width);
+
+    width: var(--prica-shell-sidebar-width);
+
+    border-right: 1px solid var(--prica-shell-border);
+
+    background: var(--prica-shell-sidebar-bg);
+
+    color: var(--prica-shell-text);
+}
+
+.prica-sidebar__mobile-header {
+    border-bottom: 1px solid var(--prica-shell-border);
+}
+
+.prica-sidebar__mobile-header small {
+    color: var(--prica-shell-muted);
+}
+
+.prica-sidebar__body {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    min-height: 100%;
+
+    padding: 1.15rem 0.85rem;
+}
+
+.prica-navigation {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.prica-navigation__section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+}
+
+.prica-navigation__heading {
+    padding:
+        0.3rem
+        0.75rem
+        0.4rem;
+
+    color: #94a3b8;
+
+    font-size: 0.69rem;
+    font-weight: 800;
+
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+}
+
+.prica-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    min-height: 2.75rem;
+
+    padding: 0.55rem 0.7rem;
+
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+
+    color: #475569;
+
+    font-size: 0.88rem;
+    font-weight: 650;
+
+    line-height: 1.25;
+
+    text-decoration: none;
+
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease,
+        transform 150ms ease;
+}
+
+a.prica-nav-link:hover {
+    border-color: #e2e8f0;
+
+    background: var(--prica-shell-hover);
+    color: #0f172a;
+
+    transform: translateX(2px);
+}
+
+.prica-nav-link.is-active {
+    border-color: rgba(15, 118, 110, 0.12);
+
+    background: var(--prica-shell-active);
+    color: var(--prica-shell-active-text);
+}
+
+.prica-nav-link__icon {
+    display: inline-grid;
+    place-items: center;
+
+    flex: 0 0 auto;
+
+    width: 2rem;
+    height: 2rem;
+
+    border-radius: 0.6rem;
+
+    background: #f1f5f9;
+
+    color: #64748b;
+
+    font-size: 1rem;
+}
+
+.prica-nav-link.is-active .prica-nav-link__icon {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.prica-nav-link--disabled {
+    cursor: default;
+
+    color: #94a3b8;
+
+    opacity: 0.82;
+}
+
+.prica-nav-link--disabled .prica-nav-link__icon {
+    background: #f8fafc;
+    color: #94a3b8;
+}
+
+.prica-nav-link__badge {
+    margin-left: auto;
+
+    padding: 0.15rem 0.42rem;
+
+    border-radius: 999px;
+
+    background: #f1f5f9;
+    color: #94a3b8;
+
+    font-size: 0.61rem;
+    font-weight: 800;
+
+    letter-spacing: 0.02em;
+}
+
+.prica-sidebar__footer {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+
+    margin-top: 1.5rem;
+
+    padding: 0.85rem;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 0.85rem;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(20, 184, 166, 0.06),
+            rgba(37, 99, 235, 0.05)
+        );
+}
+
+.prica-sidebar__footer-icon {
+    display: inline-grid;
+    place-items: center;
+
+    width: 2rem;
+    height: 2rem;
+
+    border-radius: 0.6rem;
+
+    background: #ecfdf5;
+    color: #15803d;
+}
+
+.prica-sidebar__footer strong {
+    display: block;
+
+    color: #334155;
+
+    font-size: 0.78rem;
+}
+
+.prica-sidebar__footer small {
+    display: block;
+
+    margin-top: 0.12rem;
+
+    color: #64748b;
+
+    font-size: 0.68rem;
+}
+
+/* =========================================================
+   MAIN WORKSPACE
+   ========================================================= */
+
+.prica-main-column {
+    flex: 1 1 auto;
+
+    width: 100%;
+    min-width: 0;
+}
+
+.prica-main-content {
+    width: 100%;
+    max-width: 100rem;
+
+    margin-inline: auto;
+
+    padding:
+        clamp(1rem, 2vw, 2rem)
+        clamp(1rem, 2.4vw, 2.4rem)
+        3rem;
+}
+
+.prica-main-content:focus {
+    outline: none;
+}
+
+/* =========================================================
+   PUBLIC TOPBAR
+   ========================================================= */
+
+.prica-public-topbar {
+    position: relative;
+    z-index: 20;
+
+    border-bottom: 1px solid var(--prica-shell-border);
+
+    background: rgba(255, 255, 255, 0.96);
+
+    box-shadow:
+        0 1px 8px rgba(15, 23, 42, 0.035);
+
+    backdrop-filter: blur(12px);
+}
+
+.prica-public-topbar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    width: min(100% - 2rem, 78rem);
+
+    margin-inline: auto;
+
+    padding: 0.8rem 0;
+}
+
+.prica-public-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.prica-public-nav__link {
+    padding: 0.55rem 0.75rem;
+
+    border-radius: 0.65rem;
+
+    color: #475569;
+
+    font-size: 0.9rem;
+    font-weight: 650;
+
+    text-decoration: none;
+}
+
+.prica-public-nav__link:hover {
+    background: #f8fafc;
+    color: #0f766e;
+}
+
+.prica-login-button {
+    border: 0;
+
+    background:
+        linear-gradient(
+            135deg,
+            #0f766e 0%,
+            #0e7490 48%,
+            #2563eb 100%
+        );
+
+    box-shadow:
+        0 8px 20px rgba(37, 99, 235, 0.14);
+}
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+.prica-nav-link:focus-visible,
+.prica-brand:focus-visible,
+.prica-topbar button:focus-visible,
+.prica-topbar a:focus-visible,
+.prica-public-topbar a:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.28);
+    outline-offset: 2px;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (min-width: 992px) {
+
+    .prica-sidebar {
+        position: sticky;
+        top: var(--prica-shell-topbar-height);
+
+        align-self: flex-start;
+
+        height:
+            calc(
+                100vh -
+                var(--prica-shell-topbar-height)
+            );
+
+        overflow-y: auto;
+    }
+
+    .prica-sidebar__mobile-header {
+        display: none;
+    }
+
+    .prica-sidebar__body {
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 991.98px) {
+
+    .prica-sidebar {
+        box-shadow:
+            18px 0 45px rgba(15, 23, 42, 0.15);
+    }
+
+    .prica-main-content {
+        padding-top: 1.25rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+
+    .prica-topbar__inner {
+        gap: 0.55rem;
+
+        padding-inline: 0.75rem;
+    }
+
+    .prica-brand__copy small {
+        display: none;
+    }
+
+    .prica-brand__mark {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .prica-topbar__icon-button {
+        display: none;
+    }
+
+    .prica-public-topbar__inner {
+        width: min(100% - 1rem, 78rem);
+    }
+
+    .prica-public-nav__link {
+        display: none;
+    }
+
+    .prica-login-button {
+        padding-inline: 0.75rem;
+
+        font-size: 0.82rem;
+    }
+
+    .prica-main-content {
+        padding-inline: 0.75rem;
+    }
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .prica-shell-skip-link,
+    .prica-nav-link {
+        transition: none;
+    }
+
+    a.prica-nav-link:hover {
+        transform: none;
+    }
+}
+/* PRICA R4-E2-F: corporate symbol inside existing brand mark. */
+.prica-brand__mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: contain;
+}
+
+/* PRICA responsive correction R2 */
+.prica-topbar__inner,.prica-topbar__actions,.prica-topbar__actions > .dropdown,.prica-brand,.prica-brand__copy{min-width:0}.prica-user-button{min-width:0;max-width:100%}.prica-topbar__actions{flex-shrink:1}.prica-user-button > .text-truncate{min-width:0;flex-shrink:1}

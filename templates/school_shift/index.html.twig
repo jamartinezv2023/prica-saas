@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}{% block title %}Jornadas por sede | PRICA{% endblock %}
+{% block body %}
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Panel</a></li>
+        <li class="breadcrumb-item"><a href="{{ path('app_academic') }}">Académico</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Jornadas</li>
+    </ol>
+</nav><main class="container-fluid py-4 px-4 px-xl-5">
+<div class="mb-4"><div class="text-uppercase small fw-semibold text-primary">Gestión académica</div><h1 class="h2">Jornadas por sede</h1>
+<p class="text-secondary">Las jornadas pertenecen a una sede. Las alternativas predefinidas no constituyen un catálogo cerrado.</p></div>
+{% for m in app.flashes('success') %}<div class="alert alert-success">{{ m }}</div>{% endfor %}
+{% for m in app.flashes('error') %}<div class="alert alert-danger">{{ m }}</div>{% endfor %}
+<section class="card border-0 shadow-sm mb-4"><div class="card-body p-4"><form method="post" action="{{ path('app_school_shift_create') }}">
+<input type="hidden" name="_token" value="{{ csrf_token('school_shift_create') }}"><div class="row g-3">
+<div class="col-lg-4"><label class="form-label">Sede *</label><select class="form-select" name="campus_id" required><option value="">Seleccione...</option>{% for c in campuses %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+<div class="col-lg-4"><label class="form-label">Alternativa *</label><select class="form-select" name="preset" required>{% for p in presets %}<option value="{{ p.value }}">{{ p.name }}</option>{% endfor %}</select></div>
+<div class="col-lg-2"><label class="form-label">Código personalizado</label><input class="form-control" name="code"></div>
+<div class="col-lg-2"><label class="form-label">Nombre personalizado</label><input class="form-control" name="name"></div>
+<div class="col-md-3"><label class="form-label">Hora inicial</label><input class="form-control" type="time" name="starts_at"></div>
+<div class="col-md-3"><label class="form-label">Hora final</label><input class="form-control" type="time" name="ends_at"></div>
+<div class="col-md-3 d-flex align-items-end"><div class="form-check form-switch mb-2"><input class="form-check-input" name="active" value="1" type="checkbox" checked><label class="form-check-label">Activa</label></div></div>
+<div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100">Crear jornada</button></div></div>
+<div class="form-text mt-3">Disponibles: Jornada Mañana, Jornada Tarde, Jornada Nocturna, Jornada Única, Jornada Sabatina y Otra / personalizada.</div>
+</form></div></section>
+<section class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0">
+<thead><tr><th>Sede</th><th>Código</th><th>Jornada</th><th>Horario</th><th>Estado</th><th>Grupos</th><th>Acciones</th></tr></thead><tbody>
+{% for s in shifts %}<tr><td>{{ s.campus.name }}</td><td>{{ s.code }}</td><td>{{ s.name }}</td><td>{% if s.startsAt and s.endsAt %}{{ s.startsAt|date('H:i') }}–{{ s.endsAt|date('H:i') }}{% else %}—{% endif %}</td>
+<td>{{ s.active ? 'Activa':'Inactiva' }}</td><td>{{ groupCounts[s.id ~ ''] ?? 0 }}</td><td><div class="d-flex gap-2">
+<a class="btn btn-sm btn-outline-primary" href="{{ path('app_school_shift_edit',{id:s.id}) }}">Editar</a>
+<form method="post" action="{{ path('app_school_shift_delete',{id:s.id}) }}" onsubmit="return confirm('¿Eliminar jornada?');"><input type="hidden" name="_token" value="{{ csrf_token('school_shift_delete_' ~ s.id) }}"><button class="btn btn-sm btn-outline-danger">Eliminar</button></form></div></td></tr>
+{% else %}<tr><td colspan="7" class="text-center py-5">No hay jornadas.</td></tr>{% endfor %}
+</tbody></table></div></section></main>{% endblock %}

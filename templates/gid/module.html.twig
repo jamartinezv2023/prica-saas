@@ -1,0 +1,144 @@
+{% extends 'base.html.twig' %}
+{% block javascripts %}{{ parent() }}{% if category == 'EXPERIENCE' %}<script defer src="{{ asset('scripts/gid-experience.js') }}"></script><script type="module" src="{{ asset('offline-experience/capture.js') }}"></script>{% endif %}{% endblock %}
+{% block body %}<main data-prica-circuit class="container py-4"><div class="prica-circuit-heading"><div><a class="prica-back-link" href="{{ path('app_gid_workspace') }}">← Escritorio docente</a><h1 class="h2">{{ label }}</h1></div>{% if assignment and category != 'ANALYTICS' %}<a class="btn btn-outline-primary" href="#history">Ver historial propio</a>{% endif %}</div>
+<form method="get" action="{{ path('app_gid_module', {category:category}) }}" class="my-3"><label for="assignment">Asignación vigente</label><select id="assignment" name="assignment" class="form-select" required><option value="">Seleccione</option>{% for id,name in assignments %}<option value="{{ id }}" {% if id == assignment %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>{% if edit|default('') %}<p class="form-text">Está editando un registro. Consultar otra asignación sale del modo de edición.</p>{% endif %}<button class="btn btn-secondary mt-2">{{ edit|default('') ? 'Salir de edición y consultar' : 'Consultar' }}</button></form>
+{% if assignments is empty %}<p class="alert alert-warning">No dispone de asignaciones vigentes. Solicite una asignación docente para registrar actuaciones.</p>{% endif %}
+{% if assignment %}
+{% for message in app.flashes('success') %}<p class="alert alert-success" role="status">{{ message }}</p>{% endfor %}
+{% if category == 'ANALYTICS' %}<h2 class="h4">Actuaciones propias por categoría y alcance</h2><table class="table"><thead><tr><th>Categoría</th><th>Alcance</th><th>Total</th></tr></thead><tbody>{% for item in records %}<tr><td>{{ item.category }}</td><td>{{ item.scope }}</td><td>{{ item.total }}</td></tr>{% else %}<tr><td colspan="3">Sin registros nuevos</td></tr>{% endfor %}</tbody></table>
+{% else %}
+{% set editing = null %}{% for item in records %}{% if item.id == edit and item.can_edit %}{% set editing = item %}{% endif %}{% endfor %}
+{% set initial = editing ?: source_context|default(null) %}
+{% if editing %}<h2 class="h4">Editar actuación</h2><p>Complete los campos nuevos si el registro pertenece a una versión anterior.</p><p>El período, alcance y participantes deben conservarse.</p><a href="{{ path('app_gid_module',{category:category,assignment:assignment}) }}">Cancelar edición</a>{% else %}<h2 class="h4">Nueva actuación</h2>{% endif %}
+{% if category == 'EXPERIENCE' %}<p><a class="btn btn-outline-secondary btn-sm" href="#offline-draft">Preparar borrador sin conexión</a></p><p class="form-text">Seleccione texto para aplicar formato o use la sintaxis **negrita**, *cursiva*, ## subtítulo y listas. Guarde la experiencia antes de adjuntar archivos; realice las cargas desde su historial.</p>{% endif %}
+<form id="module-entry" class="prica-circuit-form" data-editing="{{ editing ? 'yes' : 'no' }}" method="post" action="{{ path('app_gid_module',{category:category}) }}"><input type="hidden" name="_token" value="{{ csrf_token('gid_module_' ~ category) }}"><input type="hidden" name="assignment" value="{{ assignment }}"><input type="hidden" name="action" value="{{ editing ? 'update' : 'save' }}">
+{% if editing %}<input type="hidden" name="record" value="{{ editing.id }}"><input type="hidden" name="revision" value="{{ editing.revision }}">{% endif %}{% if not periods %}<p class="alert alert-warning">No hay un período académico vigente para esta asignación.</p>{% endif %}<label for="period">Período vigente</label><select class="form-select" id="period" name="period" required>{% for id,p in periods %}<option value="{{ id }}" data-start="{{ p.startsOn|date('Y-m-d') }}" data-end="{{ p.endsOn|date('Y-m-d') }}" {% if initial and initial.period_id == id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+<label for="scope">Alcance</label><select class="form-select" name="scope" id="scope"><option value="individual" {% if initial and initial.scope == 'individual' %}selected{% endif %}>Individual</option>{% if not sensitive %}<option value="selected" {% if initial and initial.scope == 'selected' %}selected{% endif %}>Estudiantes seleccionados</option><option value="group" {% if initial and initial.scope == 'group' %}selected{% endif %}>Actividad del grupo (sin registros individuales)</option>{% endif %}</select>
+<fieldset class="my-3 prica-roster" data-prica-roster><legend class="h5">Estudiantes participantes</legend><div data-prica-roster-list>{% for id,e in options %}<div class="form-check"><input class="form-check-input" type="checkbox" name="students[]" id="s-{{ id }}" value="{{ id }}" {% if initial and id in initial.student_ids %}checked{% endif %}><label for="s-{{ id }}">{{ e.student.fullName }}</label></div>{% endfor %}</div></fieldset>
+<label for="title">Título</label><input class="form-control" id="title" name="title" maxlength="200" value="{{ editing.title|default('') }}" required><label for="content">Descripción objetiva</label><textarea data-prica-rich class="form-control" id="content" name="content" maxlength="9000" required>{{ editing.description|default('') }}</textarea>
+{% for key,label in fields %}<label for="{{ key }}">{{ label }}</label>{% if key == 'classification' %}<select class="form-select" id="{{ key }}" name="{{ key }}"><option {% if editing and editing.details.classification == 'POR_DETERMINAR' %}selected{% endif %}>POR_DETERMINAR</option><option {% if editing and editing.details.classification == 'I' %}selected{% endif %}>I</option><option {% if editing and editing.details.classification == 'II' %}selected{% endif %}>II</option><option {% if editing and editing.details.classification == 'III' %}selected{% endif %}>III</option></select>{% else %}<textarea data-prica-rich class="form-control" id="{{ key }}" name="{{ key == 'action' ? 'strategy' : key }}" maxlength="2000" {% if category != 'EXPERIENCE' or key in ['context','justification','objective','participants','innovation','action','indicator','evaluation'] %}required{% endif %} {% if category == 'EXPERIENCE' %}aria-describedby="experience-help"{% endif %}>{{ editing.details[key]|default('') }}</textarea>{% endif %}{% endfor %}
+{% if category in ['ACADEMIC','IMPROVEMENT'] %}
+<fieldset class="border rounded p-3 my-3"><legend class="h5">Trazabilidad académica</legend>
+{% if category == 'ACADEMIC' %}
+<label for="alert_level">Alerta pedagógica</label><select class="form-select" id="alert_level" name="alert_level" required>
+{% for value,label in {'NONE':'Sin alerta','MONITOR':'Requiere seguimiento','PRIORITY':'Intervención prioritaria'} %}<option value="{{ value }}" {% if editing.details.alert_level|default('NONE') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select>
+{% else %}
+<label for="academic_source">Seguimiento académico de origen (opcional)</label><select class="form-select" id="academic_source" name="academic_source"><option value="">Plan independiente</option>
+{% for id,title in academic_sources %}<option value="{{ id }}" {% if editing.details.academic_source|default('') == id or (not editing and source_context and source_context.id == id) %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+<p class="form-text">El seguimiento debe corresponder al mismo período, alcance y participantes. El vínculo no se puede cambiar posteriormente.</p>
+{% endif %}
+<label for="academic_evidence">Evidencia existente (opcional)</label><select class="form-select" id="academic_evidence" name="academic_evidence"><option value="">Sin evidencia asociada</option>
+{% for id,e in evidence_choices %}<option value="{{ id }}" {% if editing.details.academic_evidence|default('') == id %}selected{% endif %}>{{ e.title }}</option>{% endfor %}</select>
+<p class="form-text">Se comprueba que la evidencia corresponde al período, asignación y alcance. Para adjuntar soportes, use el módulo Evidencias.</p>
+</fieldset>
+{% endif %}
+{% if category == 'IMPROVEMENT' %}
+{% set state = editing.details.plan_status|default('PLANNED') %}
+<fieldset class="border rounded p-3 my-3"><legend class="h5">Ciclo de mejoramiento</legend>
+  <label for="review_date">Fecha prevista de revisión</label><input type="date" id="review_date" name="review_date" class="form-control mb-2" required value="{{ editing.details.review_date|default('') }}">
+  <label for="plan_status">Estado</label><select name="plan_status" id="plan_status" class="form-select mb-2" required>
+  {% if state == 'PLANNED' %}<option value="PLANNED" selected>Planeado</option>{% if editing %}<option value="IN_PROGRESS">En ejecución</option>{% endif %}{% elseif state == 'IN_PROGRESS' %}<option value="IN_PROGRESS" selected>En ejecución</option><option value="COMPLETED">Evaluado y cerrado</option>{% endif %}</select>
+  <label for="plan_outcome">Logro del objetivo</label><select name="plan_outcome" id="plan_outcome" class="form-select" required>
+  <option value="PENDING" selected>Pendiente de valoración</option>{% if state == 'IN_PROGRESS' %}<option value="ACHIEVED">Alcanzado</option><option value="PARTIAL">Parcialmente alcanzado</option><option value="NOT_ACHIEVED">No alcanzado</option>{% endif %}</select>
+  <small>Para cerrar el plan, registre el resultado observado en los campos anteriores y seleccione una valoración definitiva. El cierre impide nuevas modificaciones.</small>
+</fieldset>
+{% endif %}
+{% if category == 'PROJECT' %}
+{% set state = editing.details.project_status|default('PLANNED') %}
+<fieldset class="border rounded p-3 my-3"><legend class="h5">Ciclo del proyecto transversal</legend>
+<label for="project_start">Inicio previsto</label><input type="date" id="project_start" name="project_start" class="form-control mb-2" required value="{{ editing.details.project_start|default('') }}">
+<label for="project_end">Finalización prevista</label><input type="date" id="project_end" name="project_end" class="form-control mb-2" required value="{{ editing.details.project_end|default('') }}">
+<label for="project_status">Estado</label><select id="project_status" name="project_status" class="form-select mb-2" required>
+{% if state == 'PLANNED' %}<option value="PLANNED" selected>Planeado</option>{% if editing %}<option value="IN_PROGRESS">En ejecución</option>{% endif %}{% elseif state == 'IN_PROGRESS' %}<option value="IN_PROGRESS" selected>En ejecución</option><option value="COMPLETED">Evaluado y cerrado</option>{% endif %}</select>
+<label for="project_progress">Avance de actividades (%)</label><input type="number" id="project_progress" name="project_progress" min="{{ editing.details.project_progress|default('0') }}" max="{{ not editing ? '0' : (state == 'PLANNED' ? '99' : '100') }}" step="1" class="form-control mb-2" required value="{{ editing.details.project_progress|default('0') }}" aria-describedby="project-help">
+<label for="project_outcome">Valoración del objetivo</label><select id="project_outcome" name="project_outcome" class="form-select" required><option value="PENDING" selected>Pendiente de valoración</option>{% if state == 'IN_PROGRESS' %}<option value="ACHIEVED">Alcanzado</option><option value="PARTIAL">Parcialmente alcanzado</option><option value="NOT_ACHIEVED">No alcanzado</option>{% endif %}</select>
+<p id="project-help" class="form-text">El cronograma debe estar dentro del período vigente. Comience con 0%; incremente el avance conforme a las actividades y cierre con 100% y una valoración definitiva. El avance no equivale al logro de los objetivos. El cierre impide nuevas modificaciones.</p>
+</fieldset>
+{% endif %}
+{% if category == 'EXPERIENCE' %}
+{% set experience_states = {'PLANNED':'Planeación','IMPLEMENTING':'Implementación','EVALUATING':'Evaluación','SYSTEMATIZING':'Sistematización','COMPLETED':'Consolidada y cerrada'} %}
+{% set experience_next = {'PLANNED':'IMPLEMENTING','IMPLEMENTING':'EVALUATING','EVALUATING':'SYSTEMATIZING','SYSTEMATIZING':'COMPLETED'} %}
+{% set state = editing.details.experience_status|default('PLANNED') %}
+<fieldset class="border rounded p-3 my-3"><legend class="h5">Ciclo de la experiencia significativa</legend>
+<p id="experience-help" class="form-text">En planeación complete los campos de contexto y diseño. Al iniciar implementación registre las actividades realizadas. Para evaluar complete resultados y evidencias y elija una valoración definitiva. Para sistematizar y cerrar registre reflexión y transferencia. El cierre es definitivo. Las fechas deben estar dentro del período vigente.</p>
+<label for="experience_start">Inicio previsto</label><input type="date" id="experience_start" name="experience_start" class="form-control mb-2" required value="{{ editing.details.experience_start|default('') }}">
+<label for="experience_end">Finalización prevista</label><input type="date" id="experience_end" name="experience_end" class="form-control mb-2" required value="{{ editing.details.experience_end|default('') }}">
+<label for="experience_status">Etapa</label><select id="experience_status" name="experience_status" class="form-select mb-2" required>
+<option value="{{ state }}" selected>{{ experience_states[state] }}</option>
+{% if editing and experience_next[state] is defined %}<option value="{{ experience_next[state] }}">{{ experience_states[experience_next[state]] }}</option>{% endif %}
+</select>
+{% set outcomes = {'PENDING':'Pendiente','ACHIEVED':'Alcanzado','PARTIAL':'Parcialmente alcanzado','NOT_ACHIEVED':'No alcanzado'} %}
+{% set outcome = editing.details.experience_outcome|default('PENDING') %}
+<label for="experience_outcome">Logro del objetivo</label><select id="experience_outcome" name="experience_outcome" class="form-select" required>
+{% for key,label in outcomes %}{% if (key == 'PENDING' and state in ['PLANNED','IMPLEMENTING']) or (key != 'PENDING' and state != 'PLANNED') %}<option value="{{ key }}" {% if outcome == key %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+</select></fieldset>
+{% endif %}
+<label for="goal">Seguimiento previsto</label><textarea data-prica-rich class="form-control" id="goal" name="goal" maxlength="1500">{{ editing.goal|default('') }}</textarea><button class="btn btn-primary mt-3" {% if not periods %}disabled{% endif %}>{% if category == 'IMPROVEMENT' %}{{ editing ? 'Guardar seguimiento' : 'Crear plan de mejoramiento' }}{% elseif category == 'PROJECT' %}{{ editing ? 'Guardar avance del proyecto' : 'Crear proyecto transversal' }}{% elseif category == 'EXPERIENCE' %}{{ editing ? 'Guardar revisión de la experiencia' : 'Crear experiencia significativa' }}{% else %}{{ editing ? 'Actualizar actuación' : 'Guardar actuación' }}{% endif %}</button></form>
+{% if category == 'EXPERIENCE' %}
+<section id="offline-draft" class="card p-3 my-3" data-offline-capture data-tenant="{{ offline_context.tenant }}" data-author="{{ offline_context.author }}" data-assignment="{{ assignment }}">
+<h2 class="h5">Continuar sin conexión</h2><p class="small fw-semibold">{{ editing ? 'Copia de la revisión existente: ' ~ editing.title : 'Copia del formulario de nueva experiencia (no crea un registro todavía).' }}</p>
+<p>Prepare una copia de los campos y del contexto seleccionado. Use un dispositivo personal. La copia se cifra con una frase secreta distinta de la contraseña institucional; PRICA no puede recuperarla.</p>
+<label for="vault-pass">Frase secreta (mínimo 12 caracteres)</label><input id="vault-pass" class="form-control" type="password" autocomplete="new-password" minlength="12" maxlength="200" data-vault-pass>
+<label for="vault-confirm">Confirme la frase secreta</label><input id="vault-confirm" class="form-control" type="password" autocomplete="new-password" minlength="12" maxlength="200" data-vault-confirm>
+<button type="button" class="btn btn-outline-primary mt-2" data-vault-save {% if not periods %}disabled{% endif %}>Preparar copia cifrada sin conexión</button>
+<a class="btn btn-outline-secondary mt-2" data-vault-link href="{{ asset('offline-experience/index.html') }}" target="_blank" rel="noopener noreferrer">Abrir espacio sin conexión</a>
+<p role="status" class="form-text">Los cambios locales no se sincronizan automáticamente. Verifique que puede abrir la copia antes de desconectarse.</p>
+</section>
+{% endif %}
+<h2 id="history" class="h4 mt-4">Historial propio</h2>{% for item in records %}<article id="record-{{ item.id }}" class="card p-3 mb-3"><div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2"><h3 class="h5 mb-0">{{ item.title }}</h3>{% if item.can_edit %}<a class="btn btn-primary btn-sm" href="{{ path('app_gid_module',{category:category,assignment:assignment,edit:item.id}) }}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar actuación</a>{% endif %}</div><p class="small text-body-secondary">{{ item.created_at }} · {{ item.scope }}</p><p>{{ item.participants|join(', ') }}{% if item.participant_count > item.participants|length %} · {{ item.participant_count - item.participants|length }} participantes históricos no disponibles{% endif %}</p>{% if item.details._content_format|default('') == 'prica-rich-v1' %}<div class="text-break">{{ item.description|experience_rich }}</div>{% else %}<p>{{ item.description }}</p>{% endif %}{% if category == 'IMPROVEMENT' %}
+{% set states = {'PLANNED':'Planeado','IN_PROGRESS':'En ejecución','COMPLETED':'Evaluado y cerrado'} %}
+{% set outcomes = {'PENDING':'Pendiente','ACHIEVED':'Alcanzado','PARTIAL':'Parcialmente alcanzado','NOT_ACHIEVED':'No alcanzado'} %}
+<p><strong>Estado:</strong> {{ states[item.details.plan_status|default('PLANNED')]|default('Sin clasificar') }} · <strong>Logro:</strong> {{ outcomes[item.details.plan_outcome|default('PENDING')]|default('Sin clasificar') }}</p>
+<p><strong>Fecha de revisión:</strong> {{ item.details.review_date|default('Sin fecha registrada') }}</p>
+{% endif %}
+{% if category == 'ACADEMIC' %}
+<p><strong>Alerta:</strong> {{ {'NONE':'Sin alerta','MONITOR':'Requiere seguimiento','PRIORITY':'Intervención prioritaria'}[item.details.alert_level|default('NONE')]|default('Sin clasificar') }}</p>
+<a class="btn btn-sm btn-outline-primary mb-2" href="{{ path('app_gid_module',{category:'IMPROVEMENT',assignment:assignment,source:item.id}) }}">Crear plan desde este seguimiento</a>
+{% for plan in linked_plans[item.id]|default([]) %}<p><a href="{{ path('app_gid_module',{category:'IMPROVEMENT',assignment:assignment,focus:plan.id}) }}#record-{{ plan.id }}">Plan vinculado: {{ plan.title }}</a></p>{% endfor %}
+{% elseif category == 'IMPROVEMENT' and item.details.academic_source|default('') in academic_sources|keys %}
+<p><a href="{{ path('app_gid_module',{category:'ACADEMIC',assignment:assignment,focus:item.details.academic_source}) }}#record-{{ item.details.academic_source }}">Seguimiento de origen: {{ academic_sources[item.details.academic_source] }}</a></p>
+{% endif %}
+{% if category in ['ACADEMIC','IMPROVEMENT'] and item.academic_evidence_valid|default(false) %}
+<p><a href="{{ path('app_evidence_show',{id:item.details.academic_evidence}) }}">Consultar evidencia asociada</a></p>
+{% endif %}
+{% if category == 'PROJECT' %}
+{% set project_states = {'PLANNED':'Planeado','IN_PROGRESS':'En ejecución','COMPLETED':'Evaluado y cerrado'} %}
+{% set project_outcomes = {'PENDING':'Pendiente','ACHIEVED':'Alcanzado','PARTIAL':'Parcialmente alcanzado','NOT_ACHIEVED':'No alcanzado'} %}
+<p><strong>Estado:</strong> {{ project_states[item.details.project_status|default('PLANNED')]|default('Sin clasificar') }} · <strong>Avance:</strong> {{ item.details.project_progress|default('0') }}% · <strong>Logro:</strong> {{ project_outcomes[item.details.project_outcome|default('PENDING')]|default('Sin clasificar') }}</p>
+<p><strong>Cronograma:</strong> {{ item.details.project_start|default('Sin fecha') }} – {{ item.details.project_end|default('Sin fecha') }}</p>
+{% endif %}
+{% if category == 'EXPERIENCE' %}
+{% set exp_states = {'PLANNED':'Planeación','IMPLEMENTING':'Implementación','EVALUATING':'Evaluación','SYSTEMATIZING':'Sistematización','COMPLETED':'Consolidada y cerrada'} %}
+{% set exp_outcomes = {'PENDING':'Pendiente','ACHIEVED':'Alcanzado','PARTIAL':'Parcialmente alcanzado','NOT_ACHIEVED':'No alcanzado'} %}
+<p><strong>Etapa:</strong> {{ exp_states[item.details.experience_status|default('PLANNED')]|default('Sin clasificar') }} · <strong>Logro:</strong> {{ exp_outcomes[item.details.experience_outcome|default('PENDING')]|default('Sin clasificar') }}</p>
+<p><strong>Cronograma:</strong> {{ item.details.experience_start|default('Sin fecha') }} – {{ item.details.experience_end|default('Sin fecha') }}</p>
+{% if item.details.experience_status is not defined %}<p class="form-text">Registro anterior al ciclo B6-06; sus datos se conservan. Complete los campos nuevos al editarlo.</p>{% endif %}
+{% endif %}
+{% for key,value in item.details %}{% if key not in ['_history','plan_status','plan_outcome','review_date','project_status','project_progress','project_outcome','project_start','project_end','experience_status','experience_outcome','experience_start','experience_end','_content_format','_evidence_revision','academic_evidence','academic_source','alert_level'] %}{% if key in fields|keys and key != 'classification' and item.details._content_format|default('') == 'prica-rich-v1' %}<div class="text-break"><strong>{{ fields[key]|default(key) }}:</strong>{{ value|experience_rich }}</div>{% else %}<p><strong>{{ fields[key]|default(key) }}:</strong> {{ value }}</p>{% endif %}{% endif %}{% endfor %}
+{% if category == 'IMPROVEMENT' and item.details._history|default([]) is not empty %}
+<details class="border rounded p-2"><summary>Versiones anteriores ({{ item.details._history|length }})</summary>
+{% for version in item.details._history %}<article class="mt-2 border-top pt-2"><strong>Versión {{ loop.index }} · {{ version.title }}</strong><p>Sustituida: {{ version.superseded_at }} · {{ states[version.details.plan_status|default('PLANNED')]|default('Sin clasificar') }}</p>{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.description|experience_rich }}</div>{% else %}<p>{{ version.description }}</p>{% endif %}{% for key,value in version.details %}{% if key not in ['_history','plan_status','plan_outcome','review_date','project_status','project_progress','project_outcome','project_start','project_end','_content_format','academic_evidence','academic_source','alert_level'] %}{% if key in fields|keys and version.details._content_format|default('') == 'prica-rich-v1' %}<div><strong>{{ fields[key] }}:</strong>{{ value|experience_rich }}</div>{% else %}<p>{{ fields[key]|default(key) }}: {{ value }}</p>{% endif %}{% endif %}{% endfor %}<p>Fecha de revisión: {{ version.details.review_date|default('Sin fecha registrada') }}</p>{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.goal|experience_rich }}</div>{% else %}<p>{{ version.goal }}</p>{% endif %}</article>{% endfor %}
+</details>{% endif %}
+{% if category == 'PROJECT' and item.details._history|default([]) is not empty %}
+<details class="border rounded p-2"><summary>Versiones anteriores ({{ item.details._history|length }})</summary>
+{% for version in item.details._history %}<article class="mt-2 border-top pt-2"><strong>Versión {{ loop.index }} · {{ version.title }}</strong><p>Sustituida: {{ version.superseded_at }} · {{ project_states[version.details.project_status|default('PLANNED')]|default('Sin clasificar') }} · {{ version.details.project_progress|default('0') }}% · {{ project_outcomes[version.details.project_outcome|default('PENDING')]|default('Sin clasificar') }}</p>
+{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.description|experience_rich }}</div>{% else %}<p>{{ version.description }}</p>{% endif %}<p>{{ version.details.project_start|default('Sin fecha') }} – {{ version.details.project_end|default('Sin fecha') }}</p>
+{% for key,value in version.details %}{% if key not in ['_history','project_status','project_progress','project_outcome','project_start','project_end','_content_format','academic_evidence','academic_source','alert_level'] %}{% if key in fields|keys and version.details._content_format|default('') == 'prica-rich-v1' %}<div><strong>{{ fields[key] }}:</strong>{{ value|experience_rich }}</div>{% else %}<p>{{ fields[key]|default(key) }}: {{ value }}</p>{% endif %}{% endif %}{% endfor %}{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.goal|experience_rich }}</div>{% else %}<p>{{ version.goal }}</p>{% endif %}</article>{% endfor %}
+</details>{% endif %}
+{% if category == 'EXPERIENCE' and item.details._history|default([]) is not empty %}
+<details class="border rounded p-2"><summary>Versiones anteriores ({{ item.details._history|length }})</summary>
+{% for version in item.details._history %}<article class="mt-2 border-top pt-2"><strong>Versión {{ loop.index }} · {{ version.title }}</strong>
+<p>Sustituida: {{ version.superseded_at }} · {{ exp_states[version.details.experience_status|default('PLANNED')]|default('Sin clasificar') }} · {{ exp_outcomes[version.details.experience_outcome|default('PENDING')]|default('Sin clasificar') }}</p>
+{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.description|experience_rich }}</div>{% else %}<p>{{ version.description }}</p>{% endif %}<p>{{ version.details.experience_start|default('Sin fecha') }} – {{ version.details.experience_end|default('Sin fecha') }}</p>
+{% for key,value in version.details %}{% if key not in ['_history','experience_status','experience_outcome','experience_start','experience_end','_content_format','_evidence_revision','academic_evidence','academic_source','alert_level'] %}{% if key in fields|keys and version.details._content_format|default('') == 'prica-rich-v1' %}<div><strong>{{ fields[key]|default(key) }}:</strong>{{ value|experience_rich }}</div>{% else %}<p>{{ fields[key]|default(key) }}: {{ value }}</p>{% endif %}{% endif %}{% endfor %}
+{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.goal|experience_rich }}</div>{% else %}<p>{{ version.goal }}</p>{% endif %}</article>{% endfor %}</details>{% endif %}
+{% if category not in ['IMPROVEMENT','PROJECT','EXPERIENCE'] and item.details._history|default([]) is not empty %}
+<details class="border rounded p-2 my-2"><summary>Versiones anteriores ({{ item.details._history|length }})</summary>
+{% for version in item.details._history %}<article class="border-top pt-2 mt-2"><h4 class="h6">Versión {{ loop.index }} — {{ version.title }}</h4><p class="small">{{ version.superseded_at }}</p>
+{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.description|experience_rich }}</div>{% else %}<p>{{ version.description }}</p>{% endif %}
+{% for key,value in version.details %}{% if key in fields|keys %}<div><strong>{{ fields[key] }}:</strong>{% if key != 'classification' and version.details._content_format|default('') == 'prica-rich-v1' %}{{ value|experience_rich }}{% else %} {{ value }}{% endif %}</div>{% endif %}{% endfor %}
+{% if version.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ version.goal|experience_rich }}</div>{% else %}<p>{{ version.goal }}</p>{% endif %}
+</article>{% endfor %}</details>{% endif %}
+{% if category == 'EXPERIENCE' %}{% if item.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ item.goal|experience_rich }}</div>{% else %}<p>{{ item.goal }}</p>{% endif %}{% include 'gid/_experience_supports.html.twig' %}{% else %}{% if item.details._content_format|default('') == 'prica-rich-v1' %}<div>{{ item.goal|experience_rich }}</div>{% else %}<p>{{ item.goal }}</p>{% endif %}{% endif %}</article>{% else %}<p>Sin actuaciones nuevas.</p>{% endfor %}
+<h2 class="h5">Registros anteriores (solo lectura)</h2>{% for item in history %}<article class="border p-2"><strong>{{ item.firstNames }} {{ item.lastNames }}</strong><div>{{ item.content|experience_rich }}</div></article>{% else %}<p>Sin registros anteriores.</p>{% endfor %}{% endif %}{% endif %}</main>{% endblock %}

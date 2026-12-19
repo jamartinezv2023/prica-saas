@@ -47,6 +47,12 @@ COPY deploy/docker/php.ini \
     /usr/local/etc/php/conf.d/99-prica.ini
 
 
+# CI-only runtime; neither development nor production inherits Xdebug.
+FROM base AS integration-coverage
+
+RUN pecl install xdebug-3.5.3 \
+    && docker-php-ext-enable xdebug
+
 FROM base AS development
 
 ENV APP_ENV=dev

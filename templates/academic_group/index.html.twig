@@ -1,0 +1,222 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Grupos académicos | PRICA{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link
+        rel="stylesheet"
+        href="{{ asset('styles/prica-academic-groups.css') }}"
+    >
+{% endblock %}
+
+{% block body %}
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ path('app_dashboard') }}">Panel</a></li>
+        <li class="breadcrumb-item"><a href="{{ path('app_academic') }}">Académico</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Grupos y matrícula</li>
+    </ol>
+</nav>
+<div class="container-fluid px-0">
+    <div class="d-flex flex-column flex-xl-row justify-content-between gap-3 align-items-xl-center mb-4">
+        <div>
+            <div class="text-uppercase small fw-semibold text-primary mb-1">
+                Gestión académica
+            </div>
+            <h1 class="h2 mb-1">Grupos académicos</h1>
+            <p class="text-body-secondary mb-0">
+                Cada grupo pertenece a una institución, año lectivo, grado y jornada.
+                La cantidad de grupos puede cambiar de un año a otro.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a
+                class="btn btn-outline-primary"
+                href="{{ path('app_academic_group_csv_template') }}"
+            >
+                <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>
+                Plantilla CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-body">
+            <h2 class="h5 mb-0">
+                <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>
+                Crear grupo
+            </h2>
+        </div>
+        <div class="card-body">
+            <form
+                method="post"
+                action="{{ path('app_academic_group_create') }}"
+                class="row g-3"
+            >
+                <input
+                    type="hidden"
+                    name="_token"
+                    value="{{ csrf_token('academic_group_create') }}"
+                >
+
+                <div class="col-md-3">
+                    <label class="form-label" for="academic_year_id">Año lectivo</label>
+                    <select
+                        class="form-select"
+                        id="academic_year_id"
+                        name="academic_year_id"
+                        required
+                    >
+                        <option value="">Seleccione…</option>
+                        {% for year in academic_years %}
+                            <option value="{{ year.id }}">{{ year.year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label" for="academic_grade_id">Grado</label>
+                    <select
+                        class="form-select"
+                        id="academic_grade_id"
+                        name="academic_grade_id"
+                        required
+                    >
+                        <option value="">Seleccione…</option>
+                        {% for grade in academic_grades %}
+                            <option value="{{ grade.id }}">
+                                {{ grade.name }} ({{ grade.code }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label" for="school_shift_id">Jornada</label>
+                    <select
+                        class="form-select"
+                        id="school_shift_id"
+                        name="school_shift_id"
+                        required
+                    >
+                        <option value="">Seleccione…</option>
+                        {% for shift in school_shifts %}
+                            <option value="{{ shift.id }}">
+                                {{ shift.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label" for="code">Código</label>
+                    <input
+                        class="form-control"
+                        id="code"
+                        name="code"
+                        maxlength="30"
+                        placeholder="Ej. 10-5"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-9">
+                    <label class="form-label" for="name">Nombre</label>
+                    <input
+                        class="form-control"
+                        id="name"
+                        name="name"
+                        maxlength="80"
+                        placeholder="Ej. 10-5"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" type="submit">
+                        <i class="bi bi-save me-1" aria-hidden="true"></i>
+                        Crear grupo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-body d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Grupos registrados</h2>
+            <span class="badge text-bg-secondary">{{ groups|length }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Año</th>
+                        <th>Grado</th>
+                        <th>Grupo</th>
+                        <th>Jornada</th>
+                        <th>Sede</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for group in groups %}
+                    <tr>
+                        <td>{{ group.academicYear.year }}</td>
+                        <td>{{ group.academicGrade.name }}</td>
+                        <td>
+                            <strong>{{ group.code }}</strong>
+                            {% if group.name != group.code %}
+                                <div class="small text-body-secondary">{{ group.name }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ group.schoolShift.name }}</td>
+                        <td>{{ group.campus.name }}</td>
+                        <td>
+                            {% if group.active %}
+                                <span class="badge text-bg-success">Activo</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Acciones de {{ group.code }}">
+                                <a
+                                    class="btn btn-outline-primary"
+                                    href="{{ path('app_academic_group_roster', {id: group.id}) }}"
+                                >
+                                    <i class="bi bi-people" aria-hidden="true"></i>
+                                    <span class="visually-hidden">Ver estudiantes</span>
+                                </a>
+                                <a
+                                    class="btn btn-outline-secondary"
+                                    href="{{ path('app_academic_group_edit', {id: group.id}) }}"
+                                >
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    <span class="visually-hidden">Editar</span>
+                                </a>
+                                <a
+                                    class="btn btn-outline-success"
+                                    href="{{ path('app_academic_group_import', {id: group.id}) }}"
+                                >
+                                    <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+                                    <span class="visually-hidden">Importar CSV</span>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-body-secondary">
+                            No hay grupos registrados.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,350 @@
+{% extends 'platform/base.html.twig' %}
+
+{% block title %}
+    Administración de institución
+{% endblock %}
+
+{% block platform_body %}
+{% set registryLabels = {
+    'UNVERIFIED': 'No verificada',
+    'VERIFIED': 'Verificada',
+    'REVIEW_REQUIRED': 'Requiere revisión'
+} %}
+
+<section
+    class="card"
+    aria-labelledby="institution-admin-heading"
+>
+    <header>
+        <h1 id="institution-admin-heading">
+            {{ institution.legalName }}
+        </h1>
+
+        <p>
+            Administración general de la institución.
+        </p>
+
+        <p>
+            <a href="{{ path('app_platform_institution_index') }}">
+                Volver al listado
+            </a>
+        </p>
+    </header>
+
+    <dl>
+        <dt>Tenant</dt>
+        <dd>{{ institution.tenant.name }}</dd>
+
+        <dt>NIT</dt>
+        <dd>{{ institution.nit ?: 'No registrado' }}</dd>
+
+        <dt>Código DANE</dt>
+        <dd>{{ institution.daneCode ?: 'No registrado' }}</dd>
+
+        <dt>Dirección</dt>
+        <dd>{{ institution.address ?: 'No registrada' }}</dd>
+
+        <dt>Municipio</dt>
+        <dd>{{ institution.municipality ?: 'No registrado' }}</dd>
+
+        <dt>Departamento</dt>
+        <dd>{{ institution.department ?: 'No registrado' }}</dd>
+
+        <dt>Entidad territorial</dt>
+        <dd>
+            {{ institution.territorialEntity ?: 'No registrada' }}
+        </dd>
+
+        <dt>Correo electrónico</dt>
+        <dd>{{ institution.email ?: 'No registrado' }}</dd>
+
+        <dt>Teléfono</dt>
+        <dd>{{ institution.phone ?: 'No registrado' }}</dd>
+
+        <dt>Zona horaria</dt>
+        <dd>{{ institution.timeZone }}</dd>
+
+        <dt>Estado registral</dt>
+        <dd>
+            {{ registryLabels[
+                institution.registryStatus
+            ] ?? institution.registryStatus }}
+        </dd>
+    </dl>
+
+    <p>
+        El modelo institucional B1 actual no define un atributo
+        de sitio web; por ello esta administración no inventa ni
+        persiste ese dato.
+    </p>
+</section>
+
+<section
+    class="card"
+    aria-labelledby="institution-profile-heading"
+>
+    <h2 id="institution-profile-heading">
+        Perfil institucional
+    </h2>
+
+    <form
+        method="post"
+        action="{{ path(
+            'app_platform_institution_profile',
+            {'id': institution.id}
+        ) }}"
+    >
+        <input
+            type="hidden"
+            name="_token"
+            value="{{ csrf_token(
+                'platform_institution_profile_' ~ institution.id
+            ) }}"
+        >
+
+        <div class="form-grid">
+            <div class="form-row">
+                <label for="platform_institution_legal_name">
+                    Nombre legal
+                </label>
+                <input
+                    id="platform_institution_legal_name"
+                    name="legal_name"
+                    type="text"
+                    required
+                    value="{{ institution.legalName }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_nit">
+                    NIT
+                </label>
+                <input
+                    id="platform_institution_nit"
+                    name="nit"
+                    type="text"
+                    value="{{ institution.nit ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_dane_code">
+                    Código DANE
+                </label>
+                <input
+                    id="platform_institution_dane_code"
+                    name="dane_code"
+                    type="text"
+                    value="{{ institution.daneCode ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_email">
+                    Correo electrónico
+                </label>
+                <input
+                    id="platform_institution_email"
+                    name="email"
+                    type="email"
+                    value="{{ institution.email ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_phone">
+                    Teléfono
+                </label>
+                <input
+                    id="platform_institution_phone"
+                    name="phone"
+                    type="text"
+                    value="{{ institution.phone ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_address">
+                    Dirección
+                </label>
+                <input
+                    id="platform_institution_address"
+                    name="address"
+                    type="text"
+                    value="{{ institution.address ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_municipality">
+                    Municipio
+                </label>
+                <input
+                    id="platform_institution_municipality"
+                    name="municipality"
+                    type="text"
+                    value="{{ institution.municipality ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_department">
+                    Departamento
+                </label>
+                <input
+                    id="platform_institution_department"
+                    name="department"
+                    type="text"
+                    value="{{ institution.department ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_territorial_entity">
+                    Entidad territorial
+                </label>
+                <input
+                    id="platform_institution_territorial_entity"
+                    name="territorial_entity"
+                    type="text"
+                    maxlength="180"
+                    value="{{ institution.territorialEntity ?? '' }}"
+                >
+            </div>
+
+            <div class="form-row">
+                <label for="platform_institution_time_zone">
+                    Zona horaria
+                </label>
+                <input
+                    id="platform_institution_time_zone"
+                    name="time_zone"
+                    type="text"
+                    required
+                    value="{{ institution.timeZone }}"
+                >
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">
+                Guardar perfil
+            </button>
+        </div>
+    </form>
+</section>
+
+<section
+    class="card"
+    aria-labelledby="registry-status-heading"
+>
+    <h2 id="registry-status-heading">
+        Estado registral
+    </h2>
+
+    <p>
+        Este estado describe el registro institucional y no
+        modifica el estado operativo del tenant.
+    </p>
+
+    <form
+        method="post"
+        action="{{ path(
+            'app_platform_institution_registry_status',
+            {'id': institution.id}
+        ) }}"
+    >
+        <input
+            type="hidden"
+            name="_token"
+            value="{{ csrf_token(
+                'platform_institution_registry_status_'
+                ~ institution.id
+            ) }}"
+        >
+
+        <div class="form-row">
+            <label for="platform_registry_status">
+                Estado
+            </label>
+
+            <select
+                id="platform_registry_status"
+                name="registry_status"
+            >
+                <option
+                    value="UNVERIFIED"
+                    {% if institution.registryStatus == 'UNVERIFIED' %}
+                        selected
+                    {% endif %}
+                >
+                    No verificada
+                </option>
+
+                <option
+                    value="VERIFIED"
+                    {% if institution.registryStatus == 'VERIFIED' %}
+                        selected
+                    {% endif %}
+                >
+                    Verificada
+                </option>
+
+                <option
+                    value="REVIEW_REQUIRED"
+                    {% if institution.registryStatus == 'REVIEW_REQUIRED' %}
+                        selected
+                    {% endif %}
+                >
+                    Requiere revisión
+                </option>
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">
+                Actualizar estado registral
+            </button>
+        </div>
+    </form>
+</section>
+
+<section
+    class="card"
+    aria-labelledby="source-metadata-heading"
+>
+    <h2 id="source-metadata-heading">
+        Procedencia del registro
+    </h2>
+
+    <p>
+        Información de procedencia y auditoría en modo de solo lectura.
+    </p>
+
+    {% if institution.sourceMetadata is empty %}
+        <p role="status">
+            No hay metadatos de procedencia registrados.
+        </p>
+    {% else %}
+        <dl>
+            {% for key, value in institution.sourceMetadata %}
+                <dt>{{ key }}</dt>
+                <dd>
+                    {% if value is iterable %}
+                        {{ value|json_encode }}
+                    {% elseif value is same as(true) %}
+                        Sí
+                    {% elseif value is same as(false) %}
+                        No
+                    {% elseif value is null %}
+                        —
+                    {% else %}
+                        {{ value }}
+                    {% endif %}
+                </dd>
+            {% endfor %}
+        </dl>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+<section class="border-top mt-3 pt-3" aria-label="Soportes de {{ item.title }}">
+    <h3 class="h6">Soportes y evidencias adjuntas</h3>
+    {% set active = item.supports|filter(s => s.removed_at is null) %}
+    <p class="small">{{ active|length }} de 10 archivos activos; máximo 5 MiB por archivo y 25 MiB por experiencia.</p>
+    {% for support in item.supports %}
+        <div class="border rounded p-2 mb-2 text-break">
+            {% if support.removed_at is null %}
+                <a href="{{ path('app_gid_module', {category: 'EXPERIENCE', assignment: assignment, record: item.id, download: support.id}) }}">{{ support.original_name }}</a>
+                <span class="small"> · {{ support.size_bytes }} bytes · {{ support.created_at }}</span>
+                {% if item.can_edit %}
+                    <form method="post" action="{{ path('app_gid_module',{category:'EXPERIENCE'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('gid_module_EXPERIENCE') }}">
+                        <input type="hidden" name="assignment" value="{{ assignment }}">
+                        <input type="hidden" name="record" value="{{ item.id }}">
+                        <input type="hidden" name="revision" value="{{ item.revision }}">
+                        <input type="hidden" name="action" value="remove_support">
+                        <input type="hidden" name="support_id" value="{{ support.id }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Retirar soporte</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <span>{{ support.original_name }} · Retirado el {{ support.removed_at }} (archivo no disponible)</span>
+            {% endif %}
+            <details class="small"><summary>Integridad SHA-256</summary><code>{{ support.sha256 }}</code></details>
+        </div>
+    {% else %}
+        <p class="small">Sin soportes adjuntos.</p>
+    {% endfor %}
+    {% if item.can_edit and active|length < 10 and item.supports|length < 100 %}
+        <form method="post" enctype="multipart/form-data" action="{{ path('app_gid_module',{category:'EXPERIENCE'}) }}" data-exp-upload>
+            <input type="hidden" name="_token" value="{{ csrf_token('gid_module_EXPERIENCE') }}">
+            <input type="hidden" name="assignment" value="{{ assignment }}">
+            <input type="hidden" name="record" value="{{ item.id }}">
+            <input type="hidden" name="revision" value="{{ item.revision }}">
+            <input type="hidden" name="action" value="attach">
+            <div class="border rounded p-3 my-2" data-exp-drop>
+                <label for="support-{{ item.id }}" class="form-label">Seleccione o arrastre un soporte aquí</label>
+                <input id="support-{{ item.id }}" class="form-control" type="file" name="support" required accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp3,.wav,.m4a,.mp4,.webm">
+                <p class="small mb-0" role="status" data-exp-file-status>PDF, imágenes, documentos y archivos multimedia autorizados.</p>
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary">Adjuntar soporte</button>
+        </form>
+    {% endif %}
+</section>

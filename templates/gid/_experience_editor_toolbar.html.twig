@@ -1,0 +1,9 @@
+<div class="d-flex flex-wrap gap-1 my-1" role="group" aria-label="Formato de {{ editor_label }}">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-exp-format="bold" data-exp-target="{{ editor_id }}" aria-label="Negrita"><strong>N</strong></button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-exp-format="italic" data-exp-target="{{ editor_id }}" aria-label="Cursiva"><em>C</em></button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-exp-format="heading" data-exp-target="{{ editor_id }}">Subtítulo</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-exp-format="bullet" data-exp-target="{{ editor_id }}">Viñetas</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-exp-format="number" data-exp-target="{{ editor_id }}">Numeración</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-exp-format="preview" data-exp-target="{{ editor_id }}" aria-expanded="false">Vista previa</button>
+</div>
+<div id="preview-{{ editor_id }}" class="border rounded p-2 my-2 text-break" aria-label="Vista previa de {{ editor_label }}" hidden></div>

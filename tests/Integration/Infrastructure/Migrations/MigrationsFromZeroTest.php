@@ -4,230 +4,158 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Migrations;
 
-use App\Tests\Support\Database\CommandRunner;
-use App\Tests\Support\Database\MariaDBConnection;
-use App\Tests\Support\Database\MariaDBTestEnvironment;
+use App\Tests\Support\Database\IntegrationDatabaseContext;
 use PDO;
 use PDOStatement;
 use PHPUnit\Framework\TestCase;
 
 final class MigrationsFromZeroTest extends TestCase
 {
-    private const DATABASE = 'prica_migrations_test';
-
-    private const USERNAME = 'prica_migrations';
-
-    private const PASSWORD = 'prica_migrations_password';
-
-    /**
-     * @var list<string>
-     */
     private const EXPECTED_TABLES = [
+        'academic_grades',
+        'academic_groups',
         'academic_periods',
         'academic_years',
+        'api_access_tokens',
         'audit_events',
         'campuses',
+        'curriculum_area_applicabilities',
         'doctrine_migration_versions',
+        'enrollments',
+        'env_institutional_events',
+        'env_institutional_files',
+        'env_institutional_records',
+        'evidence_academic_contexts',
         'evidence_files',
         'evidences',
+        'gid_area_revisions',
+        'gid_lesson_plan_revisions',
+        'gid_lesson_plans',
+        'gid_pedagogical_entries',
+        'gid_weekly_follow_up_revisions',
+        'gid_weekly_follow_ups',
+        'gid_work_experience_offline_receipts',
+        'gid_work_experience_supports',
+        'gid_work_participants',
+        'gid_work_records',
+        'inclusion_piar_plans',
         'institutions',
         'mfa_recovery_codes',
         'permissions',
         'persons',
         'roles',
+        'school_shifts',
+        'students',
         'subject_areas',
+        'subjects',
         'sync_journal',
+        'teaching_assignments',
         'tenant_branding',
         'tenants',
+        'tracking_records',
         'user_roles',
         'users',
     ];
 
+    private const EXPECTED_VERSIONS = [
+        'DoctrineMigrations\\Version20260801060054',
+        'DoctrineMigrations\\Version20260805023917',
+        'DoctrineMigrations\\Version20260808000100',
+        'DoctrineMigrations\\Version20260813031000',
+        'DoctrineMigrations\\Version20260818014000',
+        'DoctrineMigrations\\Version20260818023000',
+        'DoctrineMigrations\\Version20260912233634',
+        'DoctrineMigrations\\Version20260913051227',
+        'DoctrineMigrations\\Version20260913163415',
+        'DoctrineMigrations\\Version20260917045608',
+        'DoctrineMigrations\\Version20260921235809',
+        'DoctrineMigrations\\Version20260927204305',
+        'DoctrineMigrations\\Version20261003235000',
+        'DoctrineMigrations\\Version20261004190000',
+        'DoctrineMigrations\\Version20261019000100',
+        'DoctrineMigrations\\Version20261124000100',
+        'DoctrineMigrations\\Version20261124000200',
+        'DoctrineMigrations\\Version20261124000300',
+        'DoctrineMigrations\\Version20261124000400',
+        'DoctrineMigrations\\Version20261208000100',
+        'DoctrineMigrations\\Version20261208000200',
+        'DoctrineMigrations\\Version20261209000100',
+        'DoctrineMigrations\\Version20261209000200',
+        'DoctrineMigrations\\Version20261216000100',
+        'DoctrineMigrations\\Version20261216000200',
+    ];
+
     public function testBuildsEmptyDatabaseUsingOnlyMigrations(): void
     {
-        $environment = MariaDBTestEnvironment::start(
-            self::DATABASE,
-            self::USERNAME,
-            self::PASSWORD
-        );
-
+        // start() can only claim a new, physically verified host-provisioned lease.
+        $context = IntegrationDatabaseContext::start('prica_migrations');
         try {
-            $connection = $environment->connection();
-            $pdo = $environment->pdo();
-            $runner = new CommandRunner();
+            $pdo = $context->pdo();
+            self::assertSame([], $this->tables($pdo));
 
-            self::assertSame(
-                [],
-                $this->readApplicationTables($pdo),
-                'La base efímera debe comenzar sin tablas de aplicación.'
+            $context->migrate();
+            self::assertSame(self::EXPECTED_TABLES, $this->tables($pdo));
+            self::assertSame(self::EXPECTED_VERSIONS, $this->versions($pdo));
+
+            $second = $context->symfony()->migrate();
+            self::assertTrue($second->succeeded(), $second->combinedOutput());
+            self::assertMatchesRegularExpression('/\bAlready at (?:the )?latest version\b/i', $second->combinedOutput());
+            self::assertSame(self::EXPECTED_TABLES, $this->tables($pdo));
+            self::assertSame(self::EXPECTED_VERSIONS, $this->versions($pdo));
+
+            $status = $context->symfony()->migrationsStatus();
+            self::assertTrue($status->succeeded(), $status->combinedOutput());
+            self::assertMatchesRegularExpression('/\bAlready at (?:the )?latest version\b/i', $status->combinedOutput());
+
+            $mapping = $context->symfony()->validateMapping();
+            self::assertTrue($mapping->succeeded(), $mapping->combinedOutput());
+            self::assertStringContainsString('The mapping files are correct', $mapping->combinedOutput());
+
+            $guard = $context->executor()->run(
+                ['bash', 'bin/check-schema-sync'],
+                $context->symfonyEnvironment()->variables()
             );
-
-            $firstMigration = $runner->run(
-                [
-                    'php',
-                    'bin/console',
-                    'doctrine:migrations:migrate',
-                    '--no-interaction',
-                    '--allow-no-migration',
-                    '--env=test',
-                ],
-                $this->commandEnvironment($connection)
-            );
-
+            self::assertTrue($guard->succeeded(), $guard->combinedOutput());
             self::assertTrue(
-                $firstMigration->succeeded(),
-                $firstMigration->combinedOutput()
-            );
-
-            $tables = $this->readApplicationTables(
-                $pdo
-            );
-
-            foreach (self::EXPECTED_TABLES as $expectedTable) {
-                self::assertContains(
-                    $expectedTable,
-                    $tables,
-                    sprintf(
-                        'La migración no creó la tabla "%s".',
-                        $expectedTable
-                    )
-                );
-            }
-
-            self::assertSame(
-                self::EXPECTED_TABLES,
-                $tables,
-                'Las migraciones produjeron tablas inesperadas o faltantes.'
-            );
-
-            $secondMigration = $runner->run(
-                [
-                    'php',
-                    'bin/console',
-                    'doctrine:migrations:migrate',
-                    '--no-interaction',
-                    '--allow-no-migration',
-                    '--env=test',
-                ],
-                $this->commandEnvironment($connection)
-            );
-
-            self::assertTrue(
-                $secondMigration->succeeded(),
-                $secondMigration->combinedOutput()
-            );
-
-            $migrationStatus = $runner->run(
-                [
-                    'php',
-                    'bin/console',
-                    'doctrine:migrations:status',
-                    '--env=test',
-                ],
-                $this->commandEnvironment($connection)
-            );
-
-            self::assertTrue(
-                $migrationStatus->succeeded(),
-                $migrationStatus->combinedOutput()
-            );
-
-            self::assertStringContainsString(
-                'Already at latest version',
-                $migrationStatus->combinedOutput()
-            );
-
-            $mappingValidation = $runner->run(
-                [
-                    'php',
-                    'bin/console',
-                    'doctrine:schema:validate',
-                    '--skip-sync',
-                    '--env=test',
-                ],
-                $this->commandEnvironment($connection)
-            );
-
-            self::assertTrue(
-                $mappingValidation->succeeded(),
-                $mappingValidation->combinedOutput()
-            );
-
-            self::assertStringContainsString(
-                'The mapping files are correct',
-                $mappingValidation->combinedOutput()
-            );
-
-            $schemaGuard = $runner->run(
-                [
-                    'bash',
-                    'bin/check-schema-sync',
-                ],
-                $this->commandEnvironment($connection)
-            );
-
-            self::assertTrue(
-                $schemaGuard->succeeded(),
-                $schemaGuard->combinedOutput()
-            );
-
-            self::assertStringContainsString(
-                'no existen diferencias estructurales',
-                $schemaGuard->combinedOutput()
+                str_contains($guard->combinedOutput(), 'esquema Doctrine completamente sincronizado')
+                || str_contains($guard->combinedOutput(), 'no existen diferencias estructurales'),
+                $guard->combinedOutput()
             );
         } finally {
-            $environment->stop();
+            $context->stop();
         }
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function commandEnvironment(
-        MariaDBConnection $connection
-    ): array {
-        return [
-            'APP_ENV' => 'test',
-            'APP_DEBUG' => '0',
-            'DATABASE_URL' => $connection->databaseUrl(),
-        ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function readApplicationTables(PDO $pdo): array
+    /** @return list<string> */
+    private function tables(PDO $pdo): array
     {
         $statement = $pdo->query(
-            <<<'SQL'
-                SELECT TABLE_NAME
-                FROM information_schema.TABLES
-                WHERE TABLE_SCHEMA = DATABASE()
-                  AND TABLE_TYPE = 'BASE TABLE'
-                ORDER BY TABLE_NAME
-                SQL
+            "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
+            . "AND TABLE_TYPE='BASE TABLE' ORDER BY TABLE_NAME"
         );
+        self::assertInstanceOf(PDOStatement::class, $statement);
 
-        self::assertInstanceOf(
-            PDOStatement::class,
-            $statement
-        );
+        return $this->strings($statement);
+    }
 
-        $rows = $statement->fetchAll(
-            PDO::FETCH_COLUMN
-        );
+    /** @return list<string> */
+    private function versions(PDO $pdo): array
+    {
+        $statement = $pdo->query('SELECT version FROM doctrine_migration_versions ORDER BY version');
+        self::assertInstanceOf(PDOStatement::class, $statement);
 
-        self::assertIsArray($rows);
+        return $this->strings($statement);
+    }
 
-        $tables = array_values(
-            array_filter(
-                $rows,
-                static fn(mixed $table): bool => is_string($table)
-            )
-        );
-
-        sort($tables);
-
-        return $tables;
+    /** @return list<string> */
+    private function strings(PDOStatement $statement): array
+    {
+        $values = [];
+        foreach ($statement->fetchAll(PDO::FETCH_COLUMN) as $value) {
+            self::assertIsString($value);
+            $values[] = $value;
+        }
+        sort($values, SORT_STRING);
+        return $values;
     }
 }

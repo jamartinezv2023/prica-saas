@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<main data-prica-circuit class="container py-4">
+  <h1 class="h3">Seguimiento pedagógico individual</h1>
+  <p>{{ studentName }} · {{ group }} · {{ subject }}</p>
+  <a href="{{ path('app_gid_workspace') }}">Volver a mis grupos</a>
+  {% if error %}<p role="alert" class="alert alert-danger mt-3">{{ error }}</p>{% endif %}
+  {% set labels = {'ASSESSMENT':'Evaluación formativa','ALERT':'Alerta','INTERVENTION':'Intervención','OUTCOME':'Resultado'} %}
+  {% if periods %}
+    <form method="post" action="{{ path('app_gid_pedagogical') }}" class="my-3" id="pedagogical-new">
+      <input type="hidden" name="_token" value="{{ csrf_token('gid_pedagogical') }}">
+      <input type="hidden" name="assignment" value="{{ assignment }}">
+      <input type="hidden" name="student" value="{{ student }}">
+      <input type="hidden" name="action" value="save">
+      <div class="mb-3"><label for="period">Período vigente</label>
+      <select class="form-select" id="period" name="period" required>{% for p in periods %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label for="kind">Actuación</label>
+      <select class="form-select" id="kind" name="kind">{% for key,label in labels %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label for="parent">Antecedente</label>
+      <select class="form-select" id="parent" name="parent"><option value="">Sin antecedente (evaluación)</option>
+      {% for e in entries %}{% if e.period.id.toRfc4122 in activePeriodIds and e.kind != 'OUTCOME' %}<option value="{{ e.id }}">{{ labels[e.kind]|default(e.kind) }} · {{ e.period.name }} · {{ e.createdAt|date('Y-m-d H:i') }} · {{ e.content|slice(0,80) }}</option>{% endif %}{% endfor %}</select>
+      <p class="form-text">Alerta: seleccione una evaluación. Intervención: seleccione una alerta. Resultado: seleccione una intervención del mismo período.</p></div>
+      <label for="content">Descripción pedagógica</label>
+      <textarea data-prica-rich id="content" name="content" required maxlength="12000" class="form-control" rows="5"></textarea>
+      <button type="submit" class="btn btn-primary mt-3">Registrar actuación</button>
+    </form>
+  {% else %}<p class="alert alert-info mt-3">No hay un período vigente para registrar actuaciones. Puede consultar el historial.</p>{% endif %}
+  <h2 class="h4 mt-4">Historial de esta matrícula y asignación</h2>
+  {% for e in entries %}
+    <article class="border rounded p-3 my-2" id="entry-{{ e.id }}">
+      <h3 class="h5">{{ labels[e.kind]|default(e.kind) }}</h3>
+      <p><time>{{ e.createdAt|date('Y-m-d H:i') }}</time> · {{ e.period.name }}</p>
+      {% if e.parent %}<p><a href="#entry-{{ e.parent.id }}">Consultar antecedente</a></p>{% endif %}
+      <div class="prica-rich-output">{{ e.content|experience_rich }}</div>
+    </article>
+  {% else %}<p>Sin actuaciones registradas.</p>{% endfor %}
+</main>
+{% endblock %}

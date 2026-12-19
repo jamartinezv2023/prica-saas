@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+{% block title %}Institucion | PRICA{% endblock %}
+{% block body %}
+<main class="container-fluid py-4 px-4 px-xl-5">
+    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start mb-4">
+        <div>
+            <div class="text-uppercase small fw-semibold text-primary mb-1">Configuracion institucional</div>
+            <h1 class="h2 mb-1">{{ institution.legalName }}</h1>
+            <p class="text-body-secondary mb-0">Identidad, ubicacion y estructura institucional.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="{{ path('app_institution') }}">Editar</a>
+            <a class="btn btn-primary" href="{{ path('app_campuses') }}">Gestionar sedes</a>
+        </div>
+    </div>
+    <div class="row g-4">
+        <section class="col-lg-7">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h2 class="h5">Datos institucionales</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Razon social</dt><dd class="col-sm-8">{{ institution.legalName }}</dd>
+                    <dt class="col-sm-4">NIT</dt><dd class="col-sm-8">{{ institution.nit ?: 'No registrado' }}</dd>
+                    <dt class="col-sm-4">DANE</dt><dd class="col-sm-8">{{ institution.daneCode ?: 'No registrado' }}</dd>
+                    <dt class="col-sm-4">Correo</dt><dd class="col-sm-8">{{ institution.email ?: 'No registrado' }}</dd>
+                    <dt class="col-sm-4">Telefono</dt><dd class="col-sm-8">{{ institution.phone ?: 'No registrado' }}</dd>
+                    <dt class="col-sm-4">Direccion</dt><dd class="col-sm-8">{{ institution.address ?: 'No registrada' }}</dd>
+                    <dt class="col-sm-4">Municipio</dt><dd class="col-sm-8">{{ institution.municipality ?: 'No registrado' }}</dd>
+                    <dt class="col-sm-4">Departamento</dt><dd class="col-sm-8">{{ institution.department ?: 'No registrado' }}</dd>
+                    <dt class="col-sm-4">Zona horaria</dt><dd class="col-sm-8">{{ institution.timeZone }}</dd>
+                </dl>
+            </div></div>
+        </section>
+        <section class="col-lg-5">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h2 class="h5">Sedes</h2>
+                <p>{{ campuses|length }} sede(s) asociada(s).</p>
+                <ul class="list-group list-group-flush">
+                    {% for campus in campuses %}
+                        <li class="list-group-item px-0 d-flex justify-content-between gap-2">
+                            <span>{{ campus.name }}</span>
+                            <a href="{{ path('app_campus_show', {id: campus.id}) }}">Ver</a>
+                        </li>
+                    {% else %}
+                        <li class="list-group-item px-0 text-body-secondary">No hay sedes registradas.</li>
+                    {% endfor %}
+                </ul>
+            </div></div>
+        </section>
+    </div>
+</main>
+
+<section
+    class="card"
+    aria-labelledby="institution-registry-heading"
+>
+    <h2 id="institution-registry-heading">
+        Información registral
+    </h2>
+
+    <dl>
+        <dt>Entidad territorial</dt>
+        <dd>
+            {{ institution.territorialEntity
+                ?: 'No registrada' }}
+        </dd>
+
+        <dt>Estado registral</dt>
+        <dd>
+            {% set registryLabels = {
+                'UNVERIFIED': 'No verificada',
+                'VERIFIED': 'Verificada',
+                'REVIEW_REQUIRED': 'Requiere revisión'
+            } %}
+
+            {{ registryLabels[
+                institution.registryStatus
+            ] ?? institution.registryStatus }}
+        </dd>
+    </dl>
+</section>
+{% endblock %}

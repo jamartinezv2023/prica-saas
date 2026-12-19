@@ -1,0 +1,37 @@
+/* PRICA R6-B6: institutional identity and progressive form enhancement. */
+.prica-topbar{border-bottom:3px solid var(--institution-primary,#115b70)}
+.prica-topbar__context{gap:.65rem;align-items:center;min-width:0}
+.prica-topbar__context-label{max-width:22rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prica-institution-logo{object-fit:contain;border-radius:5px;background:#fff}
+.prica-authenticated .gid-hero{background:linear-gradient(115deg,#183d71,#115b70);border-bottom:4px solid var(--institution-accent);color:#fff}
+.prica-authenticated .gid-hero h1,.prica-authenticated .gid-hero p{color:inherit}
+.prica-authenticated .prica-sidebar__footer-icon{border-bottom:3px solid var(--institution-accent)}
+.prica-main-content .alert.alert-success,.public-main .alert.alert-success{background:#e8f6ed!important;color:#14532d!important;border:1px solid #b3ddc1!important}
+.prica-main-content .alert.alert-info,.public-main .alert.alert-info{background:#eaf4fb!important;color:#174866!important;border:1px solid #b9d9ec!important}
+.prica-main-content .alert.alert-warning{background:#fff6dd!important;color:#754d00!important;border:1px solid #edd59b!important}
+.prica-main-content .alert.alert-danger,.public-main .alert.alert-danger{background:#fff0f0!important;color:#8b2222!important;border:1px solid #efbcbc!important}
+.prica-circuit-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid #dce5ec}
+.prica-circuit-heading h1{margin:.35rem 0}
+.prica-circuit-tile{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem;border:1px solid #d9e3ea;border-radius:12px;background:#fff;color:#174866;font-weight:600;text-decoration:none;height:100%}
+.prica-circuit-tile:hover,.prica-circuit-tile:focus-visible{border-color:#115b70;background:#eaf4fb}
+.prica-circuit-form{padding:clamp(1rem,2vw,1.8rem);border:1px solid #dce5ec;background:#fff;border-radius:14px}
+.prica-circuit-form>label{display:block;margin-top:1rem;margin-bottom:.35rem;font-weight:600}
+.prica-circuit-form>label[for=period]{margin-top:0}
+.prica-rich-field{margin-bottom:1rem;min-width:0}
+.prica-rich-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.35rem 0}
+.prica-rich-toolbar .btn{min-height:34px}
+.prica-rich-field textarea{display:block;width:100%;min-height:6.25rem;resize:vertical}
+.prica-rich-preview,.prica-rich-output{overflow-wrap:anywhere;word-break:normal}
+.prica-rich-preview{background:#f4f8fa;border:1px solid #d1dce5;border-radius:8px;padding:.85rem;margin:.5rem 0}
+.prica-rich-preview p,.prica-rich-output p{margin-bottom:.5rem}
+.prica-rich-preview h4,.prica-rich-output h4{font-size:1.05rem}
+.prica-roster{border:1px solid #dce5ec;border-radius:10px;padding:1rem}
+.prica-roster [data-prica-roster-list]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.35rem .9rem;max-height:19rem;overflow:auto;padding:.35rem}
+.prica-roster [data-prica-roster-list][hidden],.prica-roster[hidden],[data-prica-rich-preview][hidden]{display:none!important}
+.prica-roster .form-check{margin-bottom:.25rem}
+.prica-drop-zone{padding:.8rem;border:1px dashed #7e99ab;border-radius:8px;background:#f5f9fb;margin:.5rem 0}
+.prica-drop-zone.is-dragover{border-color:#115b70;background:#e4f4f6}
+[data-prica-circuit] form label:has(>textarea),[data-prica-circuit] form label:has(>input:not([type=checkbox]):not([type=radio])),[data-prica-circuit] form label:has(>select){display:block;margin-bottom:.8rem}
+[data-prica-circuit] form label>input:not([type=checkbox]):not([type=radio]),[data-prica-circuit] form label>select{display:block;width:100%;border:1px solid #cdd8df;border-radius:6px;padding:.5rem}
+#history,#offline-draft{scroll-margin-top:6rem}
+@media(max-width:767px){.prica-circuit-heading{align-items:flex-start}.prica-rich-toolbar .btn{min-height:40px}.prica-roster [data-prica-roster-list]{max-height:15rem}}

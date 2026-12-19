@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ plan.title }} | PRICA{% endblock %}
+{% block body %}
+<main data-prica-circuit class="container py-4">
+<h1>{{ plan.title }}</h1><p>{{ plan.assignment.academicGroup.campus.institution.legalName }} · {{ plan.assignment.academicGroup.campus.name }} · {{ plan.assignment.academicGroup.schoolShift.name }} · {{ plan.assignment.academicGroup.name }} · {{ plan.assignment.academicYear.year }} · {{ plan.assignment.subject.name }}</p><p>Estado: {{ plan.status }} · Versión {{ plan.version }}</p>
+{% for message in app.flashes('error') %}<p role="alert">{{ message }}</p>{% endfor %}
+{% if plan.areaRevision %}<section class="card p-3 mb-3" aria-labelledby="area-origin-heading"><h2 id="area-origin-heading" class="h4">Origen curricular</h2><p>{{ plan.areaRevision.content.title }} · Versión {{ plan.areaRevision.revisionNumber }} · {{ plan.areaRevision.period.name }}</p><dl><dt>Competencias</dt><dd>{{ plan.areaRevision.content.competencies|experience_rich }}</dd><dt>DUA</dt><dd>{{ plan.areaRevision.content.dua|experience_rich }}</dd><dt>Recursos</dt><dd>{{ plan.areaRevision.content.resources|experience_rich }}</dd></dl></section>{% endif %}
+<h2>Objetivos</h2><div class="prica-rich-output">{{ plan.objectives|experience_rich }}</div><h2>Actividades</h2><div class="prica-rich-output">{{ plan.activities|experience_rich }}</div>
+<h2>Evaluación</h2><div class="prica-rich-output">{{ (plan.assessment ?? '')|experience_rich }}</div>
+{% if not can_write %}<p role="status">Consulta histórica: la asignación ya no está vigente. No se permiten cambios.</p>{% endif %}
+{% if can_write %}
+{% if plan.status == 'DRAFT' %}<a href="{{ path('app_gid_plan_edit', {id: plan.id.toRfc4122}) }}">Editar</a>{% endif %}
+{% for action in ['submit', 'archive', 'restore'] %}
+{% if (action == 'submit' and plan.status == 'DRAFT') or (action == 'archive' and plan.status != 'ARCHIVED') or (action == 'restore' and plan.status == 'ARCHIVED') %}
+<form method="post" action="{{ path('app_gid_plan_action', {id: plan.id.toRfc4122}) }}"><input type="hidden" name="_token" value="{{ csrf_token('gid_plan_action_' ~ plan.id.toRfc4122) }}"><input type="hidden" name="version" value="{{ plan.version }}"><input type="hidden" name="action" value="{{ action }}"><button type="submit">{{ action }}</button></form>
+{% endif %}{% endfor %}
+{% endif %}
+<h2>Seguimiento semanal</h2>
+{% if can_write and plan.status != 'ARCHIVED' %}
+<form method="post" action="{{ path('app_gid_plan_week_new', {id: plan.id.toRfc4122}) }}">
+<input type="hidden" name="_token" value="{{ csrf_token('gid_plan_week_' ~ plan.id.toRfc4122) }}">
+<label>Lunes de la semana <input type="date" name="week_start" required></label>
+<label>Avances <textarea data-prica-rich name="progress" required></textarea></label>
+<label>Ajustes <textarea data-prica-rich name="adjustments"></textarea></label><button type="submit">Registrar semana</button>
+</form>
+{% endif %}
+<ul>
+{% for week in weeks %}
+<li>
+  <strong>{{ week.weekStart|date('Y-m-d') }}</strong> — versión {{ week.version }} — {{ week.archivedAt ? 'Archivada' : 'Activa' }}
+  <div class="prica-rich-output">{{ week.progress|experience_rich }}</div>
+  {% if week.adjustments %}<div><strong>Ajustes:</strong>{{ week.adjustments|experience_rich }}</div>{% endif %}
+  {% if can_write and plan.status != 'ARCHIVED' and not week.archivedAt %}
+  <form method="post" action="{{ path('app_gid_plan_week_edit', {id: plan.id.toRfc4122, weekId: week.id.toRfc4122}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('gid_week_edit_' ~ week.id.toRfc4122) }}">
+    <input type="hidden" name="version" value="{{ week.version }}">
+    <label>Avances <textarea data-prica-rich name="progress" required>{{ week.progress }}</textarea></label>
+    <label>Ajustes <textarea data-prica-rich name="adjustments">{{ week.adjustments }}</textarea></label>
+    <button type="submit">Guardar revisión</button>
+  </form>
+  <form method="post" action="{{ path('app_gid_plan_week_archive', {id: plan.id.toRfc4122, weekId: week.id.toRfc4122}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('gid_week_archive_' ~ week.id.toRfc4122) }}">
+    <input type="hidden" name="version" value="{{ week.version }}">
+    <button type="submit">Archivar seguimiento</button>
+  </form>
+  {% endif %}
+</li>
+{% else %}<li>Sin seguimientos.</li>{% endfor %}
+</ul>
+<h2>Historial del plan</h2><ol>{% for revision in revisions %}<li>Versión {{ revision.revisionNumber }} · {{ revision.status }} · {{ revision.recordedAt|date('Y-m-d H:i') }}</li>{% endfor %}</ol>
+<a href="{{ path('app_gid_plans') }}">Volver</a></main>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+{% block title %}Nueva matrícula | PRICA{% endblock %}
+{% block body %}
+<main class="container py-4" id="main-content"><div class="row justify-content-center"><div class="col-xl-8">
+<h1 class="h2">Nueva matrícula individual</h1><p class="text-muted">La matrícula hereda año, grado, jornada y sede desde el grupo seleccionado.</p>
+<form method="post" class="card card-body shadow-sm"><input type="hidden" name="_token" value="{{ csrf_token('enrollment_create') }}">
+<div class="mb-3"><label class="form-label" for="student_id">Estudiante</label><select class="form-select" id="student_id" name="student_id" required><option value="">Seleccione…</option>{% for student in students %}<option value="{{ student.id.toRfc4122 }}">{{ student.fullName }} · {{ student.institutionalCode }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label" for="academic_group_id">Grupo académico</label><select class="form-select" id="academic_group_id" name="academic_group_id" required><option value="">Seleccione…</option>{% for group in groups %}<option value="{{ group.id.toRfc4122 }}">{{ group.name }} · {{ group.academicGrade.name }} · {{ group.academicYear.year }}</option>{% endfor %}</select></div>
+<div class="mb-3"><label class="form-label" for="enrolled_on">Fecha de matrícula</label><input class="form-control" type="date" id="enrolled_on" name="enrolled_on"></div>
+<div class="d-flex gap-2"><button class="btn btn-primary">Registrar matrícula</button><a class="btn btn-outline-secondary" href="{{ path('app_enrollments') }}">Cancelar</a></div>
+</form></div></div></main>
+{% endblock %}

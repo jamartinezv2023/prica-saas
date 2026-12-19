@@ -1,0 +1,208 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Institución | PRICA{% endblock %}
+
+{% block body %}
+<section class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">Configuración institucional</span>
+            <h1>
+                {% if institution %}
+                    Actualizar institución
+                {% else %}
+                    Registrar institución
+                {% endif %}
+            </h1>
+            <p>
+                La información quedará asociada exclusivamente
+                a su espacio institucional en PRICA.
+            </p>
+        </div>
+
+        <a
+            class="button secondary"
+            href="{{ path('app_dashboard') }}"
+        >
+            Volver al panel
+        </a>
+    </div>
+
+    {% for message in app.flashes('error') %}
+        <div class="alert">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    <div class="form-panel">
+        <form
+            method="post"
+            action="{{ path('app_institution') }}"
+        >
+            <input
+                type="hidden"
+                name="_token"
+                value="{{ csrf_token('institution') }}"
+            >
+
+            <div class="form-grid">
+                <div class="field field-wide">
+                    <label for="legal_name">
+                        Razón social *
+                    </label>
+                    <input
+                        id="legal_name"
+                        name="legal_name"
+                        type="text"
+                        maxlength="180"
+                        required
+                        value="{{ institution ? institution.legalName : '' }}"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="nit">NIT</label>
+                    <input
+                        id="nit"
+                        name="nit"
+                        type="text"
+                        maxlength="30"
+                        value="{{ institution ? institution.nit : '' }}"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="dane_code">
+                        Código DANE
+                    </label>
+                    <input
+                        id="dane_code"
+                        name="dane_code"
+                        type="text"
+                        maxlength="30"
+                        value="{{ institution ? institution.daneCode : '' }}"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="email">
+                        Correo institucional
+                    </label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        maxlength="190"
+                        value="{{ institution ? institution.email : '' }}"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="phone">
+                        Teléfono
+                    </label>
+                    <input
+                        id="phone"
+                        name="phone"
+                        type="text"
+                        maxlength="30"
+                        value="{{ institution ? institution.phone : '' }}"
+                    >
+                </div>
+
+                <div class="field field-wide">
+                    <label for="address">
+                        Dirección
+                    </label>
+                    <input
+                        id="address"
+                        name="address"
+                        type="text"
+                        maxlength="220"
+                        value="{{ institution ? institution.address : '' }}"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="municipality">
+                        Municipio
+                    </label>
+                    <input
+                        id="municipality"
+                        name="municipality"
+                        type="text"
+                        maxlength="120"
+                        value="{{ institution ? institution.municipality : '' }}"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="department">
+                        Departamento
+                    </label>
+                    <input
+                        id="department"
+                        name="department"
+                        type="text"
+                        maxlength="120"
+                        value="{{ institution ? institution.department : '' }}"
+                    >
+                </div>
+
+                <div class="field field-wide">
+                    <label for="time_zone">
+                        Zona horaria
+                    </label>
+                    <input
+                        id="time_zone"
+                        name="time_zone"
+                        type="text"
+                        maxlength="60"
+                        required
+                        value="{{
+                            institution
+                                ? institution.timeZone
+                                : 'America/Bogota'
+                        }}"
+                    >
+                    <small class="field-help">
+                        Para Colombia utilice America/Bogota.
+                    </small>
+                </div>
+            </div>
+
+            <div class="form-row">
+    <label for="institution_territorial_entity">
+        Entidad territorial
+    </label>
+    <input
+        id="institution_territorial_entity"
+        name="territorial_entity"
+        type="text"
+        maxlength="180"
+        value="{{ institution.territorialEntity ?? '' }}"
+        aria-describedby="institution_territorial_entity_help"
+    >
+    <small id="institution_territorial_entity_help">
+        Entidad territorial educativa asociada a la institución.
+    </small>
+</div>
+<div class="form-actions">
+                <button
+                    class="button primary"
+                    type="submit"
+                >
+                    Guardar institución
+                </button>
+
+                <a
+                    class="button secondary"
+                    href="{{ path('app_dashboard') }}"
+                >
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

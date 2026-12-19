@@ -114,6 +114,81 @@ final class UserTest extends TestCase
         );
     }
 
+    public function testSuccessfulLoginClearsLockAndAttempts(): void
+    {
+        $user = $this->createUser();
+        $user->activate();
+        $user->registerFailedAttempt(1, 15);
+        $user->registerSuccessfulLogin();
+
+        self::assertSame(User::STATUS_ACTIVE, $user->status());
+        self::assertSame(0, $user->failedAttempts());
+        self::assertNull($user->lockedUntil());
+        self::assertFalse($user->isLocked());
+        self::assertNotNull($user->lastLoginAt());
+    }
+
+    public function testInvalidLockPolicyDoesNotChangeState(): void
+    {
+        $user = $this->createUser();
+
+        try {
+            $user->registerFailedAttempt(0, 15);
+            self::fail('Invalid lock policy accepted.');
+        } catch (\InvalidArgumentException) {
+            self::assertSame(0, $user->failedAttempts());
+            self::assertSame(User::STATUS_PENDING, $user->status());
+            self::assertNull($user->lockedUntil());
+        }
+    }
+
+    public function testPasswordChangeAndConfirmation(): void
+    {
+        $user = $this->createUser();
+        $user->changePasswordHash('replacement-hash', true);
+
+        self::assertSame('replacement-hash', $user->getPassword());
+        self::assertTrue($user->mustChangePassword());
+
+        $user->confirmPasswordChange();
+
+        self::assertFalse($user->mustChangePassword());
+        self::assertNotNull($user->updatedAt());
+    }
+
+    public function testDisablingMfaRemovesStoredSecret(): void
+    {
+        $user = $this->createUser();
+        $user->enableMfa('encrypted-secret');
+        $user->disableMfa();
+
+        self::assertFalse($user->isMfaEnabled());
+        self::assertNull($user->totpSecretEncrypted());
+    }
+
+    public function testRejectsCrossTenantPersonAssociation(): void
+    {
+        $user = $this->createUser();
+        $person = new Person(new Tenant('otro', 'Otro tenant'), 'Ana', 'Gomez');
+
+        try {
+            $user->associatePerson($person);
+            self::fail('Cross-tenant association accepted.');
+        } catch (\InvalidArgumentException) {
+            self::assertNull($user->person());
+        }
+    }
+
+    public function testDeactivationChangesStatus(): void
+    {
+        $user = $this->createUser();
+        $user->activate();
+        $user->deactivate();
+
+        self::assertSame(User::STATUS_INACTIVE, $user->status());
+        self::assertFalse($user->isLocked());
+    }
+
     private function createUser(
         string $email = 'docente@ejemplo.com'
     ): User {

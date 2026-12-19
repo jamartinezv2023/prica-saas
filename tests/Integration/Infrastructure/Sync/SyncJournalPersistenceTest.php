@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Sync;
 
-use App\Tests\Support\Database\CommandRunner;
 use App\Tests\Support\Database\DatabaseIntegrationTestCase;
 
 final class SyncJournalPersistenceTest extends
@@ -16,7 +15,7 @@ final class SyncJournalPersistenceTest extends
             'prica_sync_journal'
         );
 
-        $runner = new CommandRunner();
+        $runner = $context->executor();
 
         $result = $runner->run(
             [

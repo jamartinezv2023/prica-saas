@@ -1,0 +1,105 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}PRICA | Gestión educativa{% endblock %}
+
+{% block body %}
+<section class="hero">
+    <div class="hero-content">
+        <span class="eyebrow">PRICA SaaS 2026</span>
+
+        <h1>
+            Gestión educativa clara,
+            segura y centrada en las personas.
+        </h1>
+
+        <p class="hero-copy">
+            Una plataforma para organizar la información académica,
+            acompañar los procesos institucionales y convertir los
+            datos educativos en decisiones oportunas.
+        </p>
+
+        <div class="hero-actions">
+            {% if app.user %}
+                <a class="button primary" href="{{ path('app_dashboard') }}">
+                    Ir al panel
+                </a>
+            {% else %}
+                <a class="button primary" href="{{ path('app_login') }}">
+                    Ingresar a PRICA
+                </a>
+            {% endif %}
+
+            <a class="button secondary" href="/api/v1/health">
+                Estado del servicio
+            </a>
+        </div>
+    </div>
+
+    <div class="hero-panel">
+        <div class="status-badge">
+            <span class="status-dot"></span>
+            Plataforma disponible
+        </div>
+
+        <h2>Un espacio institucional integrado</h2>
+
+        <div class="feature-grid">
+            <article>
+                <strong>Académico</strong>
+                <span>Periodos, áreas y evidencias.</span>
+            </article>
+
+            <article>
+                <strong>Personas</strong>
+                <span>Usuarios, roles y acceso seguro.</span>
+            </article>
+
+            <article>
+                <strong>Institucional</strong>
+                <span>Tenants, sedes y organización.</span>
+            </article>
+
+            <article>
+                <strong>Sincronización</strong>
+                <span>Base preparada para trabajo resiliente.</span>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading">
+        <span class="eyebrow">MVP</span>
+        <h2>La base para operar PRICA desde cualquier lugar</h2>
+    </div>
+
+    <div class="cards">
+        <article class="card">
+            <span class="card-number">01</span>
+            <h3>Acceso seguro</h3>
+            <p>
+                Autenticación y autorización integradas con
+                la identidad institucional.
+            </p>
+        </article>
+
+        <article class="card">
+            <span class="card-number">02</span>
+            <h3>Información organizada</h3>
+            <p>
+                Un modelo de datos preparado para instituciones,
+                usuarios y procesos académicos.
+            </p>
+        </article>
+
+        <article class="card">
+            <span class="card-number">03</span>
+            <h3>Arquitectura preparada</h3>
+            <p>
+                Symfony, persistencia, sincronización y una base
+                preparada para despliegue productivo.
+            </p>
+        </article>
+    </div>
+</section>
+{% endblock %}

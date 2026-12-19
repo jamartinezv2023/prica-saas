@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Resguardo {{ receipt.receiptCode }}</title>
+    <style>
+        @page { size: A4 portrait; margin: 14mm; }
+        body {
+            font-family: "DejaVu Sans", sans-serif;
+            font-size: 10pt;
+            color: #0f172a;
+        }
+        .brand {
+            border-top: 5px solid {{ branding ? branding.primaryColor : '#0f766e' }};
+            padding-top: 12px;
+        }
+        h1 { font-size: 20pt; margin: 0 0 4px; }
+        h2 { font-size: 12pt; margin: 18px 0 8px; }
+        .muted { color: #64748b; }
+        .code, .hash {
+            font-family: "DejaVu Sans Mono", monospace;
+            word-break: break-all;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 6px;
+            vertical-align: top;
+            text-align: left;
+        }
+        th { background: #f8fafc; }
+        .meta th { width: 30%; }
+        .support { page-break-inside: avoid; }
+        .hash { font-size: 7.5pt; }
+        footer {
+            border-top: 1px solid #e2e8f0;
+            margin-top: 18px;
+            padding-top: 10px;
+            font-size: 8.5pt;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+<div class="brand">
+    <div><strong>{{ branding and branding.institutionShortName ? branding.institutionShortName : receipt.institutionName }}</strong></div>
+    <h1>Resguardo de evidencia</h1>
+    <div class="muted">Justificante de registro institucional</div>
+</div>
+
+<h2>Identificación</h2>
+<table class="meta">
+    <tr><th>Código de resguardo</th><td class="code">{{ receipt.receiptCode }}</td></tr>
+    <tr><th>UUID de evidencia</th><td class="code">{{ receipt.evidenceId }}</td></tr>
+    <tr><th>Institución</th><td>{{ receipt.institutionName }}</td></tr>
+    <tr><th>Sede</th><td>{{ receipt.campusName }}</td></tr>
+    <tr><th>Año / período</th><td>{{ receipt.academicYear }} · {{ receipt.academicPeriod }}</td></tr>
+    <tr><th>Área</th><td>{{ receipt.areaName }}</td></tr>
+    <tr><th>Autor</th><td>{{ receipt.authorName }}</td></tr>
+</table>
+
+<h2>Evidencia registrada</h2>
+<table class="meta">
+    <tr><th>Título</th><td>{{ receipt.title }}</td></tr>
+    <tr><th>Descripción</th><td>{{ receipt.description ?: 'Sin descripción.' }}</td></tr>
+    <tr><th>Fecha de evidencia</th><td>{{ receipt.evidenceDate|date('d/m/Y') }}</td></tr>
+    <tr><th>Estado</th><td>{{ receipt.status }}</td></tr>
+    <tr><th>Visibilidad</th><td>{{ receipt.visibility }}</td></tr>
+    <tr><th>Versión</th><td>{{ receipt.version }}</td></tr>
+    <tr><th>Registrada</th><td>{{ receipt.createdAt|date('d/m/Y H:i:s') }}</td></tr>
+</table>
+
+<h2>Soportes</h2>
+{% if receipt.supports is empty %}
+    <p class="muted">La evidencia no tiene soportes asociados.</p>
+{% else %}
+<table>
+    <thead>
+    <tr>
+        <th>Archivo</th>
+        <th>Tipo</th>
+        <th>Tamaño</th>
+        <th>SHA-256</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for support in receipt.supports %}
+        <tr class="support">
+            <td>{{ support.originalName }}</td>
+            <td>{{ support.mimeType }}</td>
+            <td>{{ (support.sizeBytes / 1048576)|number_format(2, ',', '.') }} MB</td>
+            <td class="hash">{{ support.checksumSha256 }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<footer>
+    Generado el {{ receipt.renderedAt|date('d/m/Y H:i:s') }}.<br>
+    Este resguardo identifica los soportes mediante metadatos y huellas SHA-256.
+    No incorpora los archivos privados asociados.
+</footer>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+{% block title %}Sede | PRICA{% endblock %}
+{% block body %}
+<main class="container-fluid py-4 px-4 px-xl-5">
+    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start mb-4">
+        <div>
+            <div class="text-uppercase small fw-semibold text-primary mb-1">{{ institution.legalName }}</div>
+            <h1 class="h2 mb-1">{{ campus.name }}</h1>
+            <p class="text-body-secondary mb-0">Detalle de sede y jornadas asociadas.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="{{ path('app_campus_edit', {id: campus.id}) }}">Editar</a>
+            <a class="btn btn-primary" href="{{ path('app_campuses') }}">Volver a sedes</a>
+        </div>
+    </div>
+    <div class="card shadow-sm"><div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Codigo DANE</dt><dd class="col-sm-9">{{ campus.daneCode ?: 'No registrado' }}</dd>
+            <dt class="col-sm-3">Direccion</dt><dd class="col-sm-9">{{ campus.address ?: 'No registrada' }}</dd>
+            <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">{{ campus.active ? 'Activa' : 'Inactiva' }}</dd>
+        </dl>
+        <h2 class="h5 mt-4">Jornadas</h2>
+        <ul class="list-group list-group-flush">
+            {% for shift in shifts %}
+                <li class="list-group-item px-0">{{ shift.name }}</li>
+            {% else %}
+                <li class="list-group-item px-0 text-body-secondary">No hay jornadas asociadas.</li>
+            {% endfor %}
+        </ul>
+    </div></div>
+</main>
+{% endblock %}

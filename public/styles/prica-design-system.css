@@ -1,0 +1,107 @@
+/*
+ * PRICA Design System
+ * Foundation: R5-R4-A-R2
+ *
+ * Bootstrap 5.3.x semantic extension layer.
+ * No legacy shell overrides are introduced in this cycle.
+ */
+
+:root {
+    --prica-primary: #0f766e;
+    --prica-primary-rgb: 15, 118, 110;
+
+    --prica-secondary: #0e7490;
+    --prica-secondary-rgb: 14, 116, 144;
+
+    --prica-accent: #2563eb;
+    --prica-accent-rgb: 37, 99, 235;
+
+    --prica-success: #15803d;
+    --prica-warning: #b45309;
+    --prica-danger: #b91c1c;
+    --prica-info: #0369a1;
+
+    --prica-surface: #ffffff;
+    --prica-surface-soft: #f8fafc;
+    --prica-border: #e2e8f0;
+
+    --prica-text: #0f172a;
+    --prica-text-muted: #64748b;
+
+    --prica-radius-sm: 0.5rem;
+    --prica-radius-md: 0.75rem;
+    --prica-radius-lg: 1rem;
+    --prica-radius-xl: 1.25rem;
+
+    --prica-shadow-sm:
+        0 1px 2px rgba(15, 23, 42, 0.06);
+
+    --prica-shadow-md:
+        0 8px 24px rgba(15, 23, 42, 0.08);
+
+    --prica-shadow-lg:
+        0 18px 48px rgba(15, 23, 42, 0.12);
+
+    --prica-gradient-brand:
+        linear-gradient(
+            135deg,
+            #0f766e 0%,
+            #0e7490 48%,
+            #2563eb 100%
+        );
+
+    --prica-transition-fast: 160ms ease;
+    --prica-transition-normal: 240ms ease;
+}
+
+.prica-gradient {
+    background: var(--prica-gradient-brand);
+    color: #ffffff;
+}
+
+.prica-surface {
+    background: var(--prica-surface);
+    border: 1px solid var(--prica-border);
+    border-radius: var(--prica-radius-lg);
+    box-shadow: var(--prica-shadow-sm);
+}
+
+.prica-card {
+    background: var(--prica-surface);
+    border: 1px solid var(--prica-border);
+    border-radius: var(--prica-radius-lg);
+    box-shadow: var(--prica-shadow-sm);
+    transition:
+        transform var(--prica-transition-fast),
+        box-shadow var(--prica-transition-fast);
+}
+
+.prica-card:hover {
+    box-shadow: var(--prica-shadow-md);
+}
+
+.prica-page-title {
+    color: var(--prica-text);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+
+.prica-text-muted {
+    color: var(--prica-text-muted);
+}
+
+.prica-focus-ring:focus-visible {
+    outline: 3px solid rgba(var(--prica-accent-rgb), 0.35);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

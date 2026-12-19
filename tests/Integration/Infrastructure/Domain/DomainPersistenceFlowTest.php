@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Domain;
 
-use App\Tests\Support\Database\CommandRunner;
 use App\Tests\Support\Database\DatabaseIntegrationTestCase;
 
 final class DomainPersistenceFlowTest extends
@@ -16,7 +15,7 @@ final class DomainPersistenceFlowTest extends
             'prica_domain_flow'
         );
 
-        $runner = new CommandRunner();
+        $runner = $context->executor();
 
         $result = $runner->run(
             [

@@ -1,0 +1,348 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ student.fullName }} | Student 360 | PRICA{% endblock %}
+
+{# Academic context: Enrollment → AcademicGroup. Derived from enrollment; not duplicated in Student. #}
+{% block body %}
+<main class="container-fluid py-4" id="main-content">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <nav aria-label="Ruta de navegación">
+                <ol class="breadcrumb mb-2">
+                    <li class="breadcrumb-item">
+                        <a href="{{ path('app_students') }}">Estudiantes</a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">
+                        Student 360
+                    </li>
+                </ol>
+            </nav>
+
+            <h1 class="h2 mb-1">Student 360</h1>
+            <p class="text-muted mb-0">
+                Vista longitudinal del estudiante dentro del contexto institucional autorizado.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a
+                class="btn btn-outline-secondary"
+                href="{{ path('app_students') }}"
+            >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Volver
+            </a>
+
+            <a
+                class="btn btn-primary"
+                href="{{ path('app_student_edit', {id: student.id.toRfc4122}) }}"
+            >
+                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                Editar estudiante
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-info" role="status">
+        <strong>Trazabilidad institucional:</strong>
+        esta vista se construye únicamente con información del estudiante
+        perteneciente al tenant autenticado. El contexto académico se deriva
+        de sus matrículas y no se duplica en la entidad Student.
+    </div>
+
+    <section class="card shadow-sm mb-4" aria-labelledby="identity-heading">
+        <div class="card-header">
+            <h2 class="h5 mb-0" id="identity-heading">
+                Identidad
+            </h2>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-6 col-xl-3">
+                    <div class="text-muted small">Código institucional</div>
+                    <div class="fw-semibold">
+                        {{ student.institutionalCode }}
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="text-muted small">Nombre</div>
+                    <div class="fw-semibold">
+                        {{ student.fullName }}
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="text-muted small">Documento</div>
+                    <div class="fw-semibold">
+                        {% if student.documentNumber %}
+                            {{ student.documentType ? student.documentType : '—' }}
+                            {{ student.documentNumber }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="text-muted small">Correo</div>
+                    <div class="fw-semibold text-break">
+                        {{ student.email ?: '—' }}
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="text-muted small">Estado</div>
+                    <div>
+                        {% if student.active %}
+                            <span class="badge text-bg-success">Activo</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">Inactivo</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-4" aria-labelledby="enrollment-heading">
+        <div class="card-header d-flex justify-content-between align-items-center gap-3">
+            <h2 class="h5 mb-0" id="enrollment-heading">
+                Contexto académico y matrículas
+            </h2>
+
+            <span class="badge text-bg-primary">
+                {{ enrollments|length }}
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            {% if enrollments is empty %}
+                <div class="p-4 text-muted">
+                    No existen matrículas asociadas a este estudiante.
+                </div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <caption class="visually-hidden">
+                            Historial de matrículas y contexto académico del estudiante.
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Año</th>
+                                <th scope="col">Sede</th>
+                                <th scope="col">Jornada</th>
+                                <th scope="col">Grado</th>
+                                <th scope="col">Grupo</th>
+                                <th scope="col">Fecha de matrícula</th>
+                                <th scope="col">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for enrollment in enrollments %}
+                            {% set group = enrollment.academicGroup %}
+                            <tr>
+                                <td>
+                                    {{ group.academicYear.year }}
+                                </td>
+                                <td>
+                                    {{ group.campus.name }}
+                                </td>
+                                <td>
+                                    {{ group.schoolShift.name }}
+                                </td>
+                                <td>
+                                    {{ group.academicGrade.name }}
+                                </td>
+                                <td>
+                                    <span class="fw-semibold">
+                                        {{ group.code }}
+                                    </span>
+                                    {% if group.name != group.code %}
+                                        <div class="small text-muted">
+                                            {{ group.name }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ enrollment.enrolledOn|date('d/m/Y') }}
+                                </td>
+                                <td>
+                                    <span class="badge text-bg-light border">
+                                        {{ enrollment.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-7">
+            <section
+                class="card shadow-sm h-100"
+                aria-labelledby="student360-tracking"
+            >
+                <div class="card-header d-flex justify-content-between align-items-center gap-3">
+                    <h2 class="h5 mb-0" id="student360-tracking">
+                        Historial integral
+                    </h2>
+
+                    <span class="badge text-bg-primary">
+                        {{ trackingHistory|length }}
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    {% if trackingHistory is empty %}
+                        <p class="text-muted mb-0">
+                            No existen registros longitudinales para este estudiante.
+                        </p>
+                    {% else %}
+                        <div class="list-group list-group-flush">
+                            {% for record in trackingHistory %}
+                                <article class="list-group-item px-0">
+                                    <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
+                                        <div>
+                                            <h3 class="h6 mb-1">
+                                                {{ record.title }}
+                                            </h3>
+
+                                            <div class="small text-muted">
+                                                {{ record.category.value }}
+                                                ·
+                                                {{ record.status.value }}
+                                            </div>
+                                        </div>
+
+                                        <time
+                                            class="small text-muted"
+                                            datetime="{{ record.occurredAt|date('c') }}"
+                                        >
+                                            {{ record.occurredAt|date('d/m/Y H:i') }}
+                                        </time>
+                                    </div>
+
+                                    <div class="mb-0 mt-2 prica-rich-output">
+                                        {{ record.content|experience_rich }}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+
+        <div class="col-xl-5">
+            <section
+                class="card shadow-sm h-100"
+                aria-labelledby="student360-pedagogical"
+            >
+                <div class="card-header d-flex justify-content-between align-items-center gap-3">
+                    <h2 class="h5 mb-0" id="student360-pedagogical">
+                        Historial pedagógico
+                    </h2>
+
+                    <span class="badge text-bg-primary">
+                        {{ pedagogicalHistory|length }}
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    {% if pedagogicalHistory is empty %}
+                        <p class="text-muted mb-0">
+                            No existen registros pedagógicos para este estudiante.
+                        </p>
+                    {% else %}
+                        <div class="list-group list-group-flush">
+                            {% for record in pedagogicalHistory %}
+                                <article class="list-group-item px-0">
+                                    <h3 class="h6 mb-1">
+                                        {{ record.title }}
+                                    </h3>
+
+                                    <div class="small text-muted mb-2">
+                                        {{ record.occurredAt|date('d/m/Y H:i') }}
+                                    </div>
+
+                                    <p class="mb-0">
+                                        {{ record.content|experience_rich }}
+                                    </p>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <section class="card shadow-sm h-100" aria-labelledby="student360-inclusion">
+                <div class="card-body">
+                    <h2 class="h5" id="student360-inclusion">
+                        Inclusión y PIAR
+                    </h2>
+
+                    <p class="text-muted">
+                        Los registros de inclusión forman parte del historial
+                        longitudinal cuando han sido registrados mediante el
+                        contrato institucional autorizado.
+                    </p>
+
+                    {% if enrollments is not empty %}
+                        {% set currentEnrollment = enrollments|first %}
+
+                        <a
+                            class="btn btn-outline-primary"
+                            href="{{ path('app_inclusion_piar', {
+                                group_id: currentEnrollment.academicGroup.id.toRfc4122,
+                                student_id: student.id.toRfc4122
+                            }) }}"
+                        >
+                            <i class="bi bi-universal-access" aria-hidden="true"></i>
+                            Consultar PIAR
+                        </a>
+                    {% else %}
+                        <span class="text-muted">
+                            Se requiere una matrícula para contextualizar PIAR.
+                        </span>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-6">
+            <section class="card shadow-sm h-100" aria-labelledby="student360-traceability">
+                <div class="card-body">
+                    <h2 class="h5" id="student360-traceability">
+                        Trazabilidad
+                    </h2>
+
+                    <p class="mb-2">
+                        <strong>Registros integrales:</strong>
+                        {{ trackingHistory|length }}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Registros pedagógicos:</strong>
+                        {{ pedagogicalHistory|length }}
+                    </p>
+
+                    <p class="mb-0 text-muted">
+                        El acceso al estudiante se resuelve dentro del tenant
+                        autenticado antes de construir esta vista.
+                    </p>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

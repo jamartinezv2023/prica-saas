@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+{% block title %}Matrículas | PRICA{% endblock %}
+{% block body %}
+<main class="container py-4" id="main-content">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><h1 class="h2 mb-1">Matrículas</h1><p class="text-muted mb-0">Vinculación contextual estudiante → grupo académico.</p></div><a class="btn btn-primary" href="{{ path('app_enrollment_new') }}">Nueva matrícula</a></div>
+<form method="get" class="row g-2 mb-4" aria-label="Filtros de matrículas">
+<div class="col-md-5"><label class="form-label" for="group_id">Grupo</label><select class="form-select" id="group_id" name="group_id"><option value="">Todos</option>{% for group in groups %}<option value="{{ group.id.toRfc4122 }}" {{ selectedGroup and selectedGroup.id.equals(group.id) ? 'selected' : '' }}>{{ group.name }} · {{ group.academicYear.year }}</option>{% endfor %}</select></div>
+<div class="col-md-3"><label class="form-label" for="status">Estado</label><select class="form-select" id="status" name="status"><option value="">Todos</option>{% for s in ['ACTIVE','WITHDRAWN','TRANSFERRED'] %}<option value="{{ s }}" {{ statusFilter == s ? 'selected' : '' }}>{{ s }}</option>{% endfor %}</select></div>
+<div class="col-md-auto align-self-end"><button class="btn btn-outline-primary">Filtrar</button></div></form>
+<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Estudiante</th><th>Grupo</th><th>Año</th><th>Fecha</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+{% for e in enrollments %}<tr><td>{{ e.student.fullName }}</td><td>{{ e.academicGroup.name }}</td><td>{{ e.academicGroup.academicYear.year }}</td><td>{{ e.enrolledOn|date('Y-m-d') }}</td><td>{{ e.status }}</td><td><form method="post" action="{{ path('app_enrollment_status',{id:e.id.toRfc4122}) }}"><input type="hidden" name="_token" value="{{ csrf_token('enrollment_status_' ~ e.id.toRfc4122) }}"><input type="hidden" name="action" value="{{ e.status == 'ACTIVE' ? 'withdraw' : 'activate' }}"><button class="btn btn-sm btn-outline-secondary">{{ e.status == 'ACTIVE' ? 'Retirar' : 'Reactivar' }}</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-4">No hay matrículas para el filtro seleccionado.</td></tr>{% endfor %}
+</tbody></table></div></main>
+{% endblock %}

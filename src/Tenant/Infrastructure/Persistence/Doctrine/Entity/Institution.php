@@ -75,6 +75,26 @@ final class Institution
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $department = null;
 
+    #[Assert\Length(max: 180)]
+    #[ORM\Column(
+        name: 'territorial_entity',
+        length: 180,
+        nullable: true
+    )]
+    private ?string $territorialEntity = null;
+
+    #[ORM\Column(
+        name: 'registry_status',
+        length: 32,
+        options: ['default' => 'UNVERIFIED']
+    )]
+    private string $registryStatus = 'UNVERIFIED';
+
+    /**
+     * @var array<string, mixed>
+     */
+    #[ORM\Column(name: 'source_metadata', type: 'json')]
+    private array $sourceMetadata = [];
     #[Assert\NotBlank]
     #[Assert\Length(max: 60)]
     #[ORM\Column(
@@ -162,6 +182,23 @@ final class Institution
         return $this->department;
     }
 
+    public function territorialEntity(): ?string
+    {
+        return $this->territorialEntity;
+    }
+
+    public function registryStatus(): string
+    {
+        return $this->registryStatus;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function sourceMetadata(): array
+    {
+        return $this->sourceMetadata;
+    }
     public function timeZone(): string
     {
         return $this->timeZone;
@@ -225,6 +262,39 @@ final class Institution
         $this->department = $this->normalizeNullable($department);
     }
 
+    public function changeTerritorialEntity(
+        ?string $territorialEntity
+    ): void {
+        $this->territorialEntity =
+            $this->normalizeNullable($territorialEntity);
+    }
+
+    public function changeRegistryStatus(
+        string $registryStatus
+    ): void {
+        $registryStatus = trim($registryStatus);
+
+        if (!in_array(
+            $registryStatus,
+            ['UNVERIFIED', 'VERIFIED', 'REVIEW_REQUIRED'],
+            true
+        )) {
+            throw new \InvalidArgumentException(
+                'El estado registral suministrado no es válido.'
+            );
+        }
+
+        $this->registryStatus = $registryStatus;
+    }
+
+    /**
+     * @param array<string, mixed> $sourceMetadata
+     */
+    public function changeSourceMetadata(
+        array $sourceMetadata
+    ): void {
+        $this->sourceMetadata = $sourceMetadata;
+    }
     public function changeTimeZone(string $timeZone): void
     {
         $timeZone = trim($timeZone);

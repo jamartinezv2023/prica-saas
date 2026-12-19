@@ -1,0 +1,268 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ evidence.title }} | PRICA{% endblock %}
+
+{% block body %}
+<section class="container-fluid py-4">
+
+    <div class="d-flex flex-column flex-lg-row
+                justify-content-between
+                align-items-lg-start
+                gap-3 mb-4">
+
+        <div>
+
+            <p class="text-uppercase fw-semibold small mb-2">
+                Seguimiento integral · Evidencias
+            </p>
+
+            <h1 class="display-6 fw-bold mb-2">
+                {{ evidence.title }}
+            </h1>
+
+            <p class="text-secondary mb-0">
+                Registrada el
+                {{ evidence.evidenceDate|date('d/m/Y') }}
+            </p>
+
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a
+                href="{{ path('app_evidence_receipt', {'id': evidence.id}) }}"
+                class="btn btn-primary"
+            >
+                <i class="bi bi-receipt me-2" aria-hidden="true"></i>
+                Resguardo / justificante
+            </a>
+            <a class="btn btn-primary"
+   href="{{ path(
+       'app_evidence_edit',
+       {'id': evidence.id}
+   ) }}">
+    Editar evidencia
+</a>
+<a
+                href="{{ path('app_evidences') }}"
+                class="btn btn-outline-secondary"
+            >
+                Volver a evidencias
+            </a>
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-xl-8">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h5 fw-bold mb-3">
+                        Descripción
+                    </h2>
+
+                    {% if evidence.description %}
+
+                        <div class="mb-0 prica-rich-output">
+                            {{
+                                evidence.description
+                                |experience_rich
+                            }}
+                        </div>
+
+                    {% else %}
+
+                        <p class="text-secondary mb-0">
+                            Esta evidencia no tiene descripción.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-xl-4">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h5 fw-bold mb-4">
+                        Información
+                    </h2>
+
+                    <dl class="mb-0">
+
+                        <dt>Área</dt>
+                        <dd>{{ evidence.area.name }}</dd>
+
+                        <dt>Período</dt>
+                        <dd>
+                            {{ evidence.academicPeriod.name }}
+                        </dd>
+
+                        <dt>Sede</dt>
+                        <dd>{{ evidence.campus.name }}</dd>
+
+                        {% if academicContext %}
+                            <dt>Grupo académico</dt>
+                            <dd>
+                                {% if academicContext.academicGroup %}
+                                    {{ academicContext.academicGroup.name }}
+                                {% else %}
+                                    <span class="text-secondary">
+                                        Sin grupo específico
+                                    </span>
+                                {% endif %}
+                            </dd>
+
+                            <dt>Estudiante</dt>
+                            <dd>
+                                {% if academicContext.enrollment %}
+                                    {{ academicContext.enrollment.student.fullName }}
+                                    <span class="text-secondary">
+                                        - matricula {{ academicContext.enrollment.status }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-secondary">
+                                        Evidencia grupal o institucional
+                                    </span>
+                                {% endif %}
+                            </dd>
+                            <dt>Asignatura</dt>
+                            <dd>
+                                {% if academicContext.subject %}
+                                    {{ academicContext.subject.name }}
+                                {% else %}
+                                    <span class="text-secondary">
+                                        Sin asignatura específica
+                                    </span>
+                                {% endif %}
+                            </dd>
+                        {% else %}
+                            <dt>Contexto académico</dt>
+                            <dd class="text-secondary">
+                                Contexto académico no registrado.
+                            </dd>
+                        {% endif %}
+
+                        <dt>Autor</dt>
+                        <dd>
+                            {{ evidence.author.userIdentifier }}
+                        </dd>
+
+                        <dt>Estado</dt>
+                        <dd>{{ evidence.status }}</dd>
+
+                        <dt>Visibilidad</dt>
+                        <dd>{{ evidence.visibility }}</dd>
+
+                        <dt>Versión</dt>
+                        <dd>{{ evidence.version }}</dd>
+
+                    </dl>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-1">Soportes</h2>
+            <p class="text-secondary mb-4">
+                Archivos privados asociados a esta evidencia.
+            </p>
+
+            <form
+                method="post"
+                action="{{ path('app_evidence_support_add', {'id': evidence.id}) }}"
+                enctype="multipart/form-data"
+                class="border rounded p-3 mb-4"
+            >
+                <input type="hidden" name="_token"
+                    value="{{ csrf_token('evidence_support_add_' ~ evidence.id) }}">
+
+                <label for="evidence-supports-add"
+                    class="form-label fw-semibold">
+                    Agregar soportes
+                </label>
+
+                <input id="evidence-supports-add" name="supports[]"
+                    type="file" data-prica-drop multiple required class="form-control"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp3,.wav,.m4a,.mp4,.webm">
+
+                <div class="form-text mb-3">
+                    Máximo 20 MB por archivo y 80 MB por carga.
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-paperclip me-2"></i>Adjuntar soportes
+                </button>
+            </form>
+
+            {% if files is empty %}
+                <p class="text-secondary mb-0">
+                    Esta evidencia todavía no tiene soportes.
+                </p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Archivo</th><th>Tipo</th><th>Tamaño</th>
+                                <th>SHA-256</th><th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for file in files %}
+                            <tr>
+                                <td>{{ file.originalName }}</td>
+                                <td>{{ file.mimeType }}</td>
+                                <td>{{ (file.sizeBytes / 1048576)|number_format(2, ',', '.') }} MB</td>
+                                <td><code title="{{ file.checksumSha256 }}">{{ file.checksumSha256|slice(0, 12) }}…</code></td>
+                                <td class="text-end">
+                                    {% if file.mimeType starts with 'image/' or file.mimeType == 'application/pdf' or file.mimeType == 'text/plain' %}
+                                        <a class="btn btn-sm btn-outline-secondary"
+                                            target="_blank" rel="noopener"
+                                            href="{{ path('app_evidence_support_preview', {'evidenceId': evidence.id, 'fileId': file.id}) }}">
+                                            Vista previa
+                                        </a>
+                                    {% endif %}
+                                    <a class="btn btn-sm btn-outline-primary"
+                                        href="{{ path('app_evidence_support_download', {'evidenceId': evidence.id, 'fileId': file.id}) }}">
+                                        Descargar
+                                    </a>
+                                    <form method="post"
+                                        action="{{ path('app_evidence_support_delete', {'evidenceId': evidence.id, 'fileId': file.id}) }}"
+                                        class="d-inline"
+                                        onsubmit="return confirm('¿Eliminar este soporte?');">
+                                        <input type="hidden" name="_token"
+                                            value="{{ csrf_token('evidence_support_delete_' ~ file.id) }}">
+                                        <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
+                                            Eliminar
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</section>
+{% endblock %}

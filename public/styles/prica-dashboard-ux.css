@@ -1,0 +1,11 @@
+.prica-ux-dashboard{--ux-navy:#12345b;--ux-blue:#2563eb;--ux-teal:#087f8c;--ux-border:#dce4ee;max-width:1600px;margin-inline:auto}
+.prica-ux-hero{color:#fff;background:linear-gradient(115deg,#12345b 0%,#1d4c80 55%,#087f8c 100%);border-radius:1.25rem;overflow:hidden}
+.prica-ux-hero-inner{padding:clamp(1.5rem,3vw,3rem);max-width:850px}.prica-ux-eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#d7f4ff}
+.prica-ux-panel{background:var(--bs-body-bg,#fff);border:1px solid var(--ux-border);border-radius:1rem;box-shadow:0 5px 18px rgba(18,52,91,.05)}
+.prica-ux-label{text-transform:uppercase;letter-spacing:.06em;color:var(--bs-secondary-color,#495569);font-size:.8rem;font-weight:700;margin-bottom:.5rem}
+.prica-ux-shortcut{display:flex;flex-direction:column;gap:.45rem;min-height:155px;padding:1.25rem;background:var(--bs-body-bg,#fff);color:var(--bs-body-color,#172033);border:1px solid var(--ux-border);border-radius:1rem;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.prica-ux-shortcut .bi{font-size:1.7rem;color:var(--ux-teal)}.prica-ux-shortcut .small{color:var(--bs-secondary-color,#495569)}.prica-ux-shortcut:hover{border-color:var(--ux-blue);box-shadow:0 8px 22px rgba(18,52,91,.11);color:var(--bs-body-color,#172033)}
+.prica-ux-campus{border:1px solid var(--ux-border);border-radius:.8rem;background:var(--bs-body-bg,#fff)}
+.prica-ux-dashboard a:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.prica-ux-shortcut{transition:none}}
+@media(max-width:575.98px){.prica-ux-hero{border-radius:.8rem}.prica-ux-shortcut{min-height:unset}}

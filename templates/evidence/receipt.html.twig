@@ -1,0 +1,538 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Resguardo {{ receipt.receiptCode }} | PRICA{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .receipt-sheet {
+            max-width: 210mm;
+            margin: 0 auto;
+            background: #fff;
+            color: var(--prica-text, #0f172a);
+        }
+        .receipt-brand {
+            border-top: 6px solid {{ branding ? branding.primaryColor : '#0f766e' }};
+        }
+        .receipt-code {
+            overflow-wrap: anywhere;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .receipt-hash {
+            overflow-wrap: anywhere;
+            word-break: break-all;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: .78rem;
+        }
+        @page {
+            size: A4 portrait;
+            margin: 14mm;
+        }
+        @media print {
+            .receipt-actions,
+            .app-sidebar,
+            .app-topbar,
+            nav {
+                display: none !important;
+            }
+            body {
+                background: #fff !important;
+            }
+            .receipt-sheet {
+                max-width: none;
+                box-shadow: none !important;
+                border: 0 !important;
+            }
+            .receipt-support-row {
+                break-inside: avoid;
+            }
+        }
+    </style>
+
+{# EVID-R2-R1-R2-R1-R2-FINAL-A4 #}
+<style>
+@page {
+    size: A4 portrait;
+    margin: 9mm 11mm;
+}
+
+@media print {
+    html,
+    body {
+        width: auto !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        font-size: 9.25pt !important;
+        line-height: 1.22 !important;
+    }
+
+    body > a[href^="#"],
+    a[href="#main"],
+    a[href="#main-content"],
+    .skip-link,
+    .skip-to-content,
+    .visually-hidden-focusable,
+    header,
+    nav,
+    aside,
+    .sidebar,
+    .app-sidebar,
+    .topbar,
+    .navbar,
+    .offcanvas,
+    .receipt-actions,
+    .no-print,
+    button {
+        display: none !important;
+    }
+
+    main,
+    #main,
+    #main-content,
+    .main-content,
+    .content,
+    .content-wrapper,
+    .page-content,
+    .container,
+    .container-fluid {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .receipt-shell,
+    .receipt-card,
+    article {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+
+    h1 {
+        margin: 0 0 1.5mm !important;
+        font-size: 16pt !important;
+        line-height: 1.08 !important;
+    }
+
+    h2,
+    h3 {
+        margin: 2.2mm 0 1mm !important;
+        line-height: 1.10 !important;
+        break-after: avoid-page !important;
+        page-break-after: avoid !important;
+    }
+
+    p {
+        margin: 0 0 1mm !important;
+    }
+
+    hr {
+        margin: 1.8mm 0 !important;
+    }
+
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin: 1mm 0 1.8mm !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+    }
+
+    thead {
+        display: table-header-group !important;
+    }
+
+    tr,
+    th,
+    td {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    th,
+    td {
+        padding: .8mm 1.2mm !important;
+        vertical-align: top !important;
+        line-height: 1.16 !important;
+    }
+
+    .receipt-section,
+    .receipt-identification,
+    .receipt-evidence,
+    .receipt-footer {
+        margin: 0 0 1.8mm !important;
+        break-inside: avoid-page !important;
+        page-break-inside: avoid !important;
+    }
+
+    .receipt-supports {
+        margin: 0 0 1.8mm !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+    }
+
+    .receipt-footer {
+        margin-top: 1.8mm !important;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+}
+</style>
+
+{# EVID-R3-R1-SECURE-SHARING-CSS #}
+<style>
+.receipt-share-panel {
+    margin: 1rem 0 1.25rem;
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: .75rem;
+    background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.receipt-share-panel__title {
+    margin: 0 0 .35rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.receipt-share-panel__help {
+    margin: 0 0 .75rem;
+    font-size: .875rem;
+}
+
+.receipt-share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.receipt-share-status {
+    min-height: 1.5rem;
+    margin-top: .65rem;
+    font-size: .875rem;
+}
+
+@media print {
+    .receipt-share-panel {
+        display: none !important;
+    }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<section class="container-fluid py-4">
+    <div class="receipt-actions d-flex flex-wrap justify-content-end gap-2 mb-3">
+        <a class="btn btn-outline-secondary"
+           href="{{ path('app_evidence_show', {'id': receipt.evidenceId}) }}">
+            <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Volver a la evidencia
+        </a>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()">
+            <i class="bi bi-printer me-2" aria-hidden="true"></i>Imprimir
+        </button>
+        <a class="btn btn-primary"
+           href="{{ path('app_evidence_receipt_pdf', {'id': receipt.evidenceId}) }}">
+            <i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>PDF
+        </a>
+    </div>
+
+    <article class="receipt-sheet receipt-brand card shadow-sm" aria-labelledby="receipt-title">
+        <div class="card-body p-4 p-lg-5">
+            <header class="border-bottom pb-4 mb-4">
+                <p class="text-uppercase fw-semibold small mb-2">
+                    {{ branding and branding.institutionShortName
+                        ? branding.institutionShortName
+                        : receipt.institutionName }}
+                </p>
+                <h1 id="receipt-title" class="h2 fw-bold mb-2">
+                    Resguardo de evidencia
+                </h1>
+                <p class="text-secondary mb-0">
+                    Justificante de registro institucional
+                </p>
+            </header>
+
+            <section aria-labelledby="receipt-identification">
+                <h2 id="receipt-identification" class="h5 fw-bold">Identificación</h2>
+                <dl class="row">
+                    <dt class="col-sm-4">Código de resguardo</dt>
+                    <dd class="col-sm-8 receipt-code">{{ receipt.receiptCode }}</dd>
+                    <dt class="col-sm-4">UUID de evidencia</dt>
+                    <dd class="col-sm-8 receipt-code">{{ receipt.evidenceId }}</dd>
+                    <dt class="col-sm-4">Institución</dt>
+                    <dd class="col-sm-8">{{ receipt.institutionName }}</dd>
+                    <dt class="col-sm-4">Sede</dt>
+                    <dd class="col-sm-8">{{ receipt.campusName }}</dd>
+                    <dt class="col-sm-4">Año / período</dt>
+                    <dd class="col-sm-8">{{ receipt.academicYear }} · {{ receipt.academicPeriod }}</dd>
+                    <dt class="col-sm-4">Área</dt>
+                    <dd class="col-sm-8">{{ receipt.areaName }}</dd>
+                    <dt class="col-sm-4">Autor</dt>
+                    <dd class="col-sm-8">{{ receipt.authorName }}</dd>
+                </dl>
+            </section>
+
+            <section class="border-top pt-4 mt-2" aria-labelledby="receipt-evidence">
+                <h2 id="receipt-evidence" class="h5 fw-bold">Evidencia registrada</h2>
+                <dl class="row">
+                    <dt class="col-sm-4">Título</dt>
+                    <dd class="col-sm-8">{{ receipt.title }}</dd>
+                    <dt class="col-sm-4">Descripción</dt>
+                    <dd class="col-sm-8">{{ receipt.description ?: 'Sin descripción.' }}</dd>
+                    <dt class="col-sm-4">Fecha de evidencia</dt>
+                    <dd class="col-sm-8">{{ receipt.evidenceDate|date('d/m/Y') }}</dd>
+                    <dt class="col-sm-4">Estado</dt>
+                    <dd class="col-sm-8">{{ receipt.status }}</dd>
+                    <dt class="col-sm-4">Visibilidad</dt>
+                    <dd class="col-sm-8">{{ receipt.visibility }}</dd>
+                    <dt class="col-sm-4">Versión</dt>
+                    <dd class="col-sm-8">{{ receipt.version }}</dd>
+                    <dt class="col-sm-4">Registrada</dt>
+                    <dd class="col-sm-8">{{ receipt.createdAt|date('d/m/Y H:i:s') }}</dd>
+                </dl>
+            </section>
+
+            <section class="border-top pt-4 mt-2" aria-labelledby="receipt-supports">
+                <h2 id="receipt-supports" class="h5 fw-bold">Soportes</h2>
+                {% if receipt.supports is empty %}
+                    <p class="text-secondary">La evidencia no tiene soportes asociados.</p>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                            <tr>
+                                <th scope="col">Archivo</th>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Tamaño</th>
+                                <th scope="col">SHA-256</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for support in receipt.supports %}
+                                <tr class="receipt-support-row">
+                                    <td>{{ support.originalName }}</td>
+                                    <td>{{ support.mimeType }}</td>
+                                    <td>{{ (support.sizeBytes / 1048576)|number_format(2, ',', '.') }} MB</td>
+                                    <td class="receipt-hash">{{ support.checksumSha256 }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
+
+            <footer class="border-top pt-4 mt-4 small text-secondary">
+                <p class="mb-1">
+                    Generado el {{ receipt.renderedAt|date('d/m/Y H:i:s') }}.
+                </p>
+                <p class="mb-0">
+                    Este resguardo identifica los soportes mediante sus metadatos y huellas SHA-256.
+                    No incorpora ni hace públicos los archivos privados asociados.
+                </p>
+            </footer>
+        </div>
+    </article>
+</section>
+
+{# EVID-R3-R1-SECURE-SHARING-BODY #}
+<section
+    class="receipt-share-panel no-print"
+    aria-labelledby="receipt-share-title"
+    data-receipt-share
+>
+    <h2
+        id="receipt-share-title"
+        class="receipt-share-panel__title"
+    >
+        Compartir resguardo
+    </h2>
+
+    <p class="receipt-share-panel__help">
+        Se comparte únicamente el enlace institucional de este resguardo.
+        Los archivos de soporte continúan privados y el acceso al resguardo
+        conserva las mismas reglas de autenticación y autorización de PRICA.
+    </p>
+
+    <div
+        class="receipt-share-actions"
+        role="group"
+        aria-label="Opciones para compartir el resguardo"
+    >
+        <button
+            type="button"
+            class="btn btn-outline-primary btn-sm"
+            data-share-native
+        >
+            <i class="bi bi-share" aria-hidden="true"></i>
+            Compartir
+        </button>
+
+        <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            data-share-copy
+        >
+            <i class="bi bi-clipboard" aria-hidden="true"></i>
+            Copiar enlace
+        </button>
+
+        <a
+            class="btn btn-outline-secondary btn-sm"
+            href="#"
+            data-share-email
+            rel="nofollow"
+        >
+            <i class="bi bi-envelope" aria-hidden="true"></i>
+            Correo
+        </a>
+
+        <a
+            class="btn btn-outline-success btn-sm"
+            href="#"
+            data-share-whatsapp
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+        >
+            <i class="bi bi-whatsapp" aria-hidden="true"></i>
+            WhatsApp
+        </a>
+    </div>
+
+    <div
+        class="receipt-share-status"
+        data-share-status
+        role="status"
+        aria-live="polite"
+    ></div>
+
+    <noscript>
+        <p class="small mb-0">
+            Para utilizar las opciones de compartir debe habilitar JavaScript.
+        </p>
+    </noscript>
+</section>
+
+<script>
+(() => {
+    'use strict';
+
+    const root = document.querySelector('[data-receipt-share]');
+
+    if (!root) {
+        return;
+    }
+
+    const nativeButton = root.querySelector('[data-share-native]');
+    const copyButton = root.querySelector('[data-share-copy]');
+    const emailLink = root.querySelector('[data-share-email]');
+    const whatsappLink = root.querySelector('[data-share-whatsapp]');
+    const status = root.querySelector('[data-share-status]');
+
+    const receiptUrl = window.location.href.split('#')[0];
+    const receiptTitle = document.title || 'Resguardo institucional PRICA';
+    const shareText =
+        'Resguardo institucional PRICA. ' +
+        'El acceso conserva las reglas de autenticación y autorización.';
+
+    const setStatus = (message) => {
+        if (status) {
+            status.textContent = message;
+        }
+    };
+
+    const mailSubject = encodeURIComponent(receiptTitle);
+    const mailBody = encodeURIComponent(shareText + '\n\n' + receiptUrl);
+    const whatsappText = encodeURIComponent(
+        receiptTitle + '\n' + shareText + '\n' + receiptUrl
+    );
+
+    if (emailLink) {
+        emailLink.href =
+            'mailto:?subject=' + mailSubject +
+            '&body=' + mailBody;
+    }
+
+    if (whatsappLink) {
+        whatsappLink.href =
+            'https://wa.me/?text=' + whatsappText;
+    }
+
+    if (
+        !navigator.share ||
+        typeof navigator.share !== 'function'
+    ) {
+        if (nativeButton) {
+            nativeButton.hidden = true;
+        }
+    } else if (nativeButton) {
+        nativeButton.addEventListener('click', async () => {
+            try {
+                await navigator.share({
+                    title: receiptTitle,
+                    text: shareText,
+                    url: receiptUrl
+                });
+
+                setStatus('Resguardo compartido.');
+            } catch (error) {
+                if (
+                    !error ||
+                    error.name !== 'AbortError'
+                ) {
+                    setStatus(
+                        'No fue posible abrir el diálogo para compartir.'
+                    );
+                }
+            }
+        });
+    }
+
+    if (copyButton) {
+        copyButton.addEventListener('click', async () => {
+            try {
+                if (
+                    navigator.clipboard &&
+                    typeof navigator.clipboard.writeText === 'function'
+                ) {
+                    await navigator.clipboard.writeText(receiptUrl);
+                } else {
+                    const helper = document.createElement('textarea');
+                    helper.value = receiptUrl;
+                    helper.setAttribute('readonly', '');
+                    helper.style.position = 'fixed';
+                    helper.style.opacity = '0';
+                    document.body.appendChild(helper);
+                    helper.select();
+
+                    const copied = document.execCommand('copy');
+                    helper.remove();
+
+                    if (!copied) {
+                        throw new Error('copy-failed');
+                    }
+                }
+
+                setStatus('Enlace del resguardo copiado.');
+            } catch (error) {
+                setStatus(
+                    'No fue posible copiar automáticamente el enlace.'
+                );
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

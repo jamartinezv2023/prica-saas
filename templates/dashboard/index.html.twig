@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+{% block title %}Inicio institucional | PRICA{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/prica-crud.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/prica-dashboard-ux.css') }}">
+{% endblock %}
+{% block body %}
+<main class="prica-ux-dashboard container-fluid px-3 px-lg-4 py-4" id="contenido-principal">
+    <header class="prica-ux-hero mb-4" aria-labelledby="prica-dashboard-title">
+        <div class="prica-ux-hero-inner">
+            <p class="prica-ux-eyebrow mb-2">PRICA · Espacio institucional</p>
+            <h1 id="prica-dashboard-title" class="h2 fw-bold mb-2">Inicio y panorama institucional</h1>
+            <p class="mb-3">Información institucional, sedes educativas y accesos a los procesos de gestión.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light" href="{{ path('app_institution') }}">{{ institution ? 'Consultar institución' : 'Configurar institución' }}</a>
+                {% if institution %}<a class="btn btn-outline-light" href="{{ path('app_campuses') }}">Ver sedes educativas</a>{% endif %}
+            </div>
+        </div>
+    </header>
+    <section class="mb-4" aria-labelledby="prica-overview-title">
+        <h2 id="prica-overview-title" class="h4 mb-3">Resumen institucional</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6"><article class="prica-ux-panel h-100 p-4"><p class="prica-ux-label">Configuración institucional</p><p class="h4 mb-1">{{ institution ? 'Registrada' : 'Pendiente' }}</p><p class="mb-0 text-secondary">{{ institution ? institution.legalName : 'Aún no se ha registrado una institución.' }}</p></article></div>
+            <div class="col-12 col-md-6"><article class="prica-ux-panel h-100 p-4"><p class="prica-ux-label">Sedes registradas</p><p class="display-6 fw-bold mb-1">{{ campusCount }}</p><p class="mb-0 text-secondary">{{ campusCount == 1 ? 'Sede asociada a la institución' : 'Sedes asociadas a la institución' }}</p></article></div>
+        </div>
+    </section>
+    <section class="mb-4" aria-labelledby="prica-shortcuts-title">
+        <h2 id="prica-shortcuts-title" class="h4 mb-3">Accesos principales</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6 col-xl-3"><a class="prica-ux-shortcut" href="{{ path('app_institution') }}"><i class="bi bi-building" aria-hidden="true"></i><span class="fw-semibold">Institución</span><span class="small">Datos y configuración</span></a></div>
+            <div class="col-12 col-md-6 col-xl-3"><a class="prica-ux-shortcut" href="{{ path('app_students') }}"><i class="bi bi-people" aria-hidden="true"></i><span class="fw-semibold">Estudiantes</span><span class="small">Gestión de estudiantes</span></a></div>
+            <div class="col-12 col-md-6 col-xl-3"><a class="prica-ux-shortcut" href="{{ path('app_enrollments') }}"><i class="bi bi-journal-check" aria-hidden="true"></i><span class="fw-semibold">Matrícula escolar</span><span class="small">Consultar matrículas</span></a></div>
+            <div class="col-12 col-md-6 col-xl-3"><a class="prica-ux-shortcut" href="{{ path('app_teaching_assignments') }}"><i class="bi bi-person-workspace" aria-hidden="true"></i><span class="fw-semibold">Asignación docente</span><span class="small">Consultar asignaciones</span></a></div>
+        </div>
+    </section>
+    <section class="prica-ux-panel p-4" aria-labelledby="prica-campus-title">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div><h2 id="prica-campus-title" class="h4 mb-1">Sedes educativas</h2><p class="text-secondary mb-0">Sedes registradas en el contexto institucional actual.</p></div>
+            {% if institution %}<a class="btn btn-primary" href="{{ path('app_campuses') }}">Administrar sedes</a>{% endif %}
+        </div>
+        <div class="row g-3">
+            {% for campus in campuses %}
+                <div class="col-12 col-lg-6"><article class="prica-ux-campus h-100 p-3"><div class="d-flex flex-wrap align-items-start justify-content-between gap-2"><h3 class="h6 mb-1">{{ campus.name }}</h3><span class="badge {{ campus.active ? 'text-bg-success' : 'text-bg-secondary' }}">{{ campus.active ? 'Activa' : 'Inactiva' }}</span></div><p class="small text-secondary mb-3">{{ campus.address ?: 'Dirección no registrada' }}</p><a class="btn btn-sm btn-outline-primary" href="{{ path('app_campus_edit', {id: campus.id}) }}">Ver o editar sede</a></article></div>
+            {% else %}
+                <div class="col-12"><p class="mb-0 text-secondary">No hay sedes registradas para esta institución.</p></div>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+{% endblock %}

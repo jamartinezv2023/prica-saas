@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+{% block title %}Configuración pendiente | PRICA{% endblock %}
+{% block body %}
+<main class="container-fluid py-4 px-4">
+  <h1 class="h2">{{ heading }}</h1>
+  <section class="alert alert-warning" role="status">
+    <p>Complete la configuración institucional antes de continuar.</p>
+    <ul>{% for issue in issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+    <p>Si está en el tenant de Gerencia, utilice una cuenta institucional autorizada. No registre una institución en Gerencia para resolver este aviso.</p>
+  </section>
+  <a class="btn btn-outline-primary" href="{{ path('app_evidences') }}">Consultar evidencias</a>
+</main>
+{% endblock %}

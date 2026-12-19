@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+{% block title %}Usuarios y permisos | PRICA{% endblock %}
+{% block body %}
+<div class="container-fluid py-3">
+<h1>Usuarios y permisos</h1><p>Administración institucional. Operaciones exclusivamente en línea.</p>
+{% for message in app.flashes('success') %}<div class="alert alert-success">{{ message }}</div>{% endfor %}
+<form method="get" class="d-flex gap-2 mb-3"><label for="q" class="visually-hidden">Correo</label><input id="q" name="q" value="{{ q }}" class="form-control" placeholder="Buscar correo"><button class="btn btn-outline-primary">Buscar</button></form>
+<details class="card p-3 mb-3"><summary>Crear cuenta</summary><form method="post" class="mt-3"><input type="hidden" name="_token" value="{{ csrf_token('iam_users') }}"><input type="hidden" name="action" value="create"><label for="email">Correo completo</label><input id="email" name="email" type="email" required class="form-control mb-2"><label for="newpass">Contraseña (16 a 72 bytes)</label><input id="newpass" name="password" type="password" minlength="16" required autocomplete="new-password" class="form-control mb-2"><button class="btn btn-primary">Crear cuenta</button></form></details>
+<p>{{ rows|length }} cuentas encontradas</p>
+{% for row in rows %}<details class="card p-3 mb-2"><summary>{{ row.email }} — {{ row.status }}</summary><p class="mt-2">{{ row.roles|join(', ') }}</p>
+{% if row.editable %}<form method="post" class="d-flex flex-wrap gap-2"><input type="hidden" name="_token" value="{{ csrf_token('iam_users') }}"><input type="hidden" name="id" value="{{ row.id }}"><button name="action" value="activate" class="btn btn-outline-primary">Activar</button><button name="action" value="deactivate" class="btn btn-outline-danger">Desactivar</button><label class="visually-hidden" for="role-{{ loop.index }}">Rol</label><select id="role-{{ loop.index }}" name="role" class="form-select w-auto"><option>ROLE_TEACHER</option><option>ROLE_PEDAGOGICAL_HISTORY_READER</option></select><button name="action" value="grant" class="btn btn-outline-primary">Asignar</button><button name="action" value="revoke" class="btn btn-outline-danger">Revocar</button></form>
+<form method="post" class="mt-3"><input type="hidden" name="_token" value="{{ csrf_token('iam_users') }}"><input type="hidden" name="id" value="{{ row.id }}"><label for="pw-{{ loop.index }}">Nueva contraseña</label><input id="pw-{{ loop.index }}" name="password" type="password" minlength="16" required autocomplete="new-password" class="form-control mb-2"><button name="action" value="password" class="btn btn-outline-primary">Cambiar contraseña</button></form>{% else %}<p>Cuenta protegida.</p>{% endif %}</details>{% endfor %}
+</div>{% endblock %}

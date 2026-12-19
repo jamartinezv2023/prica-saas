@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% block title %}Ficha docente | PRICA{% endblock %}
+{% block body %}
+<main class="container py-4">
+<a href="{{ path('app_gid_workspace') }}" class="btn btn-outline-secondary mb-3">Volver a mis grupos</a>
+<h1 class="h3">Ficha pedagógica contextual</h1>
+<h2 class="h4">{{ student.name }}</h2>
+<dl class="row"><dt class="col-sm-4">Institución</dt><dd class="col-sm-8">{{ context.institution }}</dd><dt class="col-sm-4">Sede</dt><dd class="col-sm-8">{{ context.campus }}</dd><dt class="col-sm-4">Jornada</dt><dd class="col-sm-8">{{ context.shift }}</dd><dt class="col-sm-4">Grado</dt><dd class="col-sm-8">{{ context.grade }}</dd><dt class="col-sm-4">Grupo</dt><dd class="col-sm-8">{{ context.group }}</dd><dt class="col-sm-4">Asignatura</dt><dd class="col-sm-8">{{ context.subject }}</dd><dt class="col-sm-4">Año</dt><dd class="col-sm-8">{{ context.year }}</dd><dt class="col-sm-4">Matrícula</dt><dd class="col-sm-8">Activa</dd></dl>
+<form method="post" action="{{ path('app_gid_pedagogical') }}"><input type="hidden" name="_token" value="{{ csrf_token('gid_pedagogical') }}"><input type="hidden" name="assignment" value="{{ context.assignment }}"><input type="hidden" name="student" value="{{ student.id }}"><button class="btn btn-primary">Seguimiento pedagógico</button></form>
+</main>
+{% endblock %}

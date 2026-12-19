@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>PRICA | Experiencias sin conexión</title>
+<link rel="stylesheet" href="offline.css">
+<script type="module" src="workspace.js"></script>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">PRICA · Gestión docente</p><h1>Experiencias sin conexión</h1><p>Trabaje con copias cifradas preparadas previamente en el módulo. Ningún borrador se envía sin su confirmación.</p><p id="network" role="status"></p></header>
+<section id="locked">
+<h2>Bóveda local</h2>
+<p>Dispositivo de uso personal. La frase secreta no es su contraseña institucional y no se puede recuperar. Los títulos y contenidos se revelan únicamente al desbloquear.</p>
+<label for="drafts">Copia cifrada</label><select id="drafts"></select><p id="copy-count"></p>
+<label for="pass">Frase secreta</label><input id="pass" type="password" autocomplete="off" minlength="12" maxlength="200">
+<button id="unlock" type="button">Desbloquear</button>
+<button id="refresh" type="button" class="secondary">Actualizar lista</button>
+</section>
+<section id="unlocked" hidden>
+<div class="row"><h2 id="draft-title">Borrador</h2><button id="lock" type="button" class="secondary">Bloquear</button></div>
+<p id="copy-id"></p><p id="phase" class="state"></p>
+<p id="context"></p><p id="period-bounds"></p>
+<div id="fields"></div>
+<h3>Evidencias pendientes</h3>
+<p>Máximo cinco archivos / 10 MiB locales, 5 MiB por archivo. No use datos de estudiantes si no son imprescindibles. El servidor volverá a validar los tipos y límites.</p>
+<div id="file-zone" class="drop"><label for="files">Arrastre soportes o selecciónelos aquí</label><input id="files" type="file" multiple></div>
+<ul id="file-list"></ul>
+<div class="actions">
+<button id="save" type="button">Guardar copia cifrada</button>
+<button id="sync" type="button">Sincronizar con PRICA</button>
+<a id="review" target="_blank" rel="noopener noreferrer">Consultar registro en PRICA</a>
+<button id="remove" type="button" class="danger">Retirar copia local</button>
+</div>
+<p>Si el servidor cambió, se conservará la copia para revisión. Consulte el registro actual y, si procede, prepare una nueva copia desde él. Nunca se sustituye automáticamente la revisión.</p>
+</section>
+<p id="message" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>
