@@ -91,6 +91,9 @@ def main():
     image="prica-ci-qa:"+run
     cmd("build","--target","integration-coverage","-t",image,"-f","deploy/docker/Dockerfile",".")
     qa=cmd("image","inspect","--format","{{.Id}}",image)
+    preflight=cmd("run","--rm","--network","none","--user",f"{os.getuid()}:{os.getgid()}","--cap-drop","ALL","--security-opt","no-new-privileges","--mount",f"type=bind,source={root},target=/app","--workdir","/app","--env","XDEBUG_MODE=coverage","--entrypoint","php",qa,".github/scripts/integration-coverage-preflight.php")
+    must(preflight=="NATIVE_COVERAGE_PREFLIGHT=PASS","NATIVE_COVERAGE_PREFLIGHT_FAILED")
+    print(preflight,flush=True)
     cmd("pull","mariadb:10.11")
     dbimage=cmd("image","inspect","--format","{{.Id}}","mariadb:10.11")
     allpass=True;total=0

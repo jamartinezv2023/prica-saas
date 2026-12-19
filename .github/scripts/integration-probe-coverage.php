@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use App\Tests\Support\Database\AllowedIntegrationCommand;
-use SebastianBergmann\CodeCoverage\CodeCoverage;
-use SebastianBergmann\CodeCoverage\Driver\Selector;
-use SebastianBergmann\CodeCoverage\Filter;
 use SebastianBergmann\CodeCoverage\Report\PHP as PhpReport;
 
 // PHPUnit measures the parent itself. Only explicitly allowed integration
@@ -16,6 +13,7 @@ if ($script === false || !str_starts_with($script, '/app/tests/Integration/') ||
 }
 
 require_once '/app/vendor/autoload.php';
+require_once __DIR__ . '/integration-coverage-lib.php';
 
 $relative = substr($script, strlen('/app/'));
 $directory = getenv('PRICA_COVERAGE_DIR');
@@ -29,9 +27,7 @@ if (!AllowedIntegrationCommand::probe(['php', $relative])
     throw new RuntimeException('INTEGRATION_COVERAGE_CONTEXT_INVALID');
 }
 
-$filter = new Filter();
-$filter->includeDirectory('/app/src');
-$coverage = new CodeCoverage((new Selector())->forLineCoverage($filter), $filter);
+$coverage = pricaIntegrationCoverage();
 $coverage->start($relative);
 
 register_shutdown_function(static function () use ($coverage, $directory, $relative): void {
