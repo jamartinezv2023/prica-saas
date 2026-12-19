@@ -57,7 +57,7 @@ final class GidLessonPlanWriterTest extends TestCase
                 self::fail('Unexpected persisted type');
             }
         });
-        $em->expects(self::exactly(5))->method('find')->willReturnCallback(static function (string $class, Uuid $id, LockMode $lock) use (&$plan): ?GidLessonPlan {
+        $em->expects(self::exactly(5))->method('find')->willReturnCallback(static function (string $class, Uuid $id, LockMode $lock) use (&$plan): GidLessonPlan {
             self::assertSame(GidLessonPlan::class, $class);
             self::assertInstanceOf(GidLessonPlan::class, $plan);
             self::assertEquals($plan->id(), $id);
