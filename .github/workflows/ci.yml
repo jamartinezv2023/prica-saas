@@ -140,7 +140,7 @@ jobs:
   sonarcloud:
     name: Analisis SonarCloud
     # Diagnostics must run even if another required check fails; failures still block release.
-    needs: [quality]
+    needs: [quality, integration]
     if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     steps:
@@ -153,6 +153,18 @@ jobs:
         with:
           name: prica-quality-reports
           path: var
+
+      - name: Descargar cobertura de integración MariaDB
+        uses: actions/download-artifact@v4
+        with:
+          name: prica-mariadb-integration-reports
+          path: var/test-results/integration
+
+      - name: Verificar informes de cobertura reales
+        run: |
+          test -s var/coverage/unit-clover.xml
+          test -s var/coverage/clover.xml
+          test -s var/test-results/integration/integration-clover.xml
 
       - name: Verificar token de SonarCloud
         env:
